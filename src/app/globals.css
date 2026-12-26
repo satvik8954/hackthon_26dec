@@ -204,10 +204,36 @@
   transition: transform 1100ms cubic-bezier(0.3, 1.2, 0.5, 1);
 }
 
+/* After a lockdown the hands swing back from where they were, so the progress is visible. */
+.clock-hand-back {
+  animation: swing-back 1500ms 600ms cubic-bezier(0.3, 1.2, 0.5, 1) backwards;
+}
+@keyframes swing-back {
+  from { transform: rotate(var(--from)); }
+}
+
+/* The records come in row by row, then the few that matter stand out. */
+[data-play="waiting"] :is(.records-arrive, .incident-found) {
+  opacity: 0;
+}
+[data-play="running"] .records-arrive {
+  animation: arrive 900ms linear backwards;
+}
+[data-play="running"] .incident-found {
+  animation: stand-out 420ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+}
+@keyframes arrive {
+  from { clip-path: inset(0 0 100% 0); }
+}
+@keyframes stand-out {
+  from { opacity: 0; transform: scale(0.2); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
   }
 }

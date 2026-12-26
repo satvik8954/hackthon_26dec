@@ -13,8 +13,13 @@ function at(minute: number, radius: number) {
 }
 const minuteOf = (score: number) => 60 - (100 - score) * 0.15;
 
-export function Clock({ score, className = "" }: { score: number; className?: string }) {
+export function Clock({ score, from = score, className = "" }: { score: number; /** An earlier score to swing back from. */ from?: number; className?: string }) {
   const turn = (minuteOf(score) - 60) * 6;
+  const start = (minuteOf(from) - 60) * 6;
+  const hand = (degrees: number, before: number) => ({
+    className: from === score ? "clock-hand" : "clock-hand clock-hand-back",
+    style: { transform: `rotate(${round(degrees)}deg)`, "--from": `${round(before)}deg` } as React.CSSProperties,
+  });
   return (
     <svg viewBox="0 0 400 400" className={className} role="img" aria-label={`${clockReading(score)}. The highest open score is ${score} of 100.`}>
       <circle cx={C} cy={C} r={198} className="fill-tile" />
@@ -24,8 +29,8 @@ export function Clock({ score, className = "" }: { score: number; className?: st
         const hour = minute % 5 === 0;
         return <path key={minute} d={`M${at(minute, 166)}L${at(minute, hour ? 150 : 159)}`} className={hour ? "stroke-bone" : "stroke-edge"} strokeWidth={hour ? 3.5 : 1.5} strokeLinecap="round" />;
       })}
-      <g className="clock-hand" style={{ transform: `rotate(${round(turn / 12)}deg)` }}><path d={`M${C} ${C}V112`} className="stroke-bone" strokeWidth={12} strokeLinecap="round" /></g>
-      <g className="clock-hand" style={{ transform: `rotate(${round(turn)}deg)` }}><path d={`M${C} ${C + 26}V46`} className="stroke-critical" strokeWidth={5} strokeLinecap="round" /></g>
+      <g {...hand(turn / 12, start / 12)}><path d={`M${C} ${C}V112`} className="stroke-bone" strokeWidth={12} strokeLinecap="round" /></g>
+      <g {...hand(turn, start)}><path d={`M${C} ${C + 26}V46`} className="stroke-critical" strokeWidth={5} strokeLinecap="round" /></g>
       <circle cx={C} cy={C} r={9} className="fill-critical" />
       <circle cx={C} cy={C} r={3.5} className="fill-tile" />
     </svg>

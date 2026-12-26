@@ -57,7 +57,7 @@ export default async function DashboardPage() {
         {data.waiting > 0 && (
           <p className="mt-5"><Link href="/incidents?status=waiting" className="textlink">{data.waiting} {data.waiting === 1 ? "leak needs" : "leaks need"} an approver&apos;s yes</Link></p>
         )}
-        <Clock score={top?.score ?? 0} className="mx-auto mt-10 w-64 sm:w-80" />
+        <Clock score={top?.score ?? 0} from={Math.max(top?.score ?? 0, data.lastLockedDown?.score ?? 0)} className="mx-auto mt-10 w-64 sm:w-80" />
         <p className="mt-5 text-[0.9375rem] text-muted">Closer to midnight means more dangerous, not less time.</p>
       </section>
 
