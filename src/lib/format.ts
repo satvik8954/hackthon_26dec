@@ -60,14 +60,8 @@ const ACTORS: Record<string, string> = {
 export const actorName = (id: string) => ACTORS[id] ?? id;
 
 const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-const dateTime = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  second: "2-digit",
-  timeZone: "UTC",
-});
+const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+const timeWithSeconds = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "UTC" });
 export const formatDate = (value: Date) => date.format(value);
-export const formatDateTime = (value: Date) => `${dateTime.format(value)} UTC`;
+export const formatTime = (value: Date, seconds = false) => (seconds ? timeWithSeconds : time).format(value);
 export const formatNumber = (value: number) => value.toLocaleString("en-GB");

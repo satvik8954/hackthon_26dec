@@ -29,7 +29,7 @@ export function SourceTimeline({ evidence }: { evidence: Sighting[] }) {
             <span className="relative mx-2 block h-6">
               <span className="absolute inset-x-0 top-1/2 h-px bg-edge" />
               {items.map((item) => (
-                <span key={item.id} title={`${source}, ${formatDate(item.leakedAt)}`} className="absolute top-1/2 size-3.5 -translate-1/2 rounded-full border-2 border-ground bg-bone hover:bg-high" style={{ left: `${position(item.leakedAt)}%` }}>
+                <span key={item.id} title={`${source}, ${formatDate(item.leakedAt)}`} className="absolute top-1/2 size-3.5 -translate-1/2 rounded-full border-2 border-ground bg-bone hover:bg-signal" style={{ left: `${position(item.leakedAt)}%` }}>
                   <span className="sr-only">{formatDate(item.leakedAt)}. </span>
                 </span>
               ))}

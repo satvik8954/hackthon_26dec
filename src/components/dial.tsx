@@ -13,7 +13,7 @@ const VIEW = { width: 700, height: 640 };
 const C = { x: 622, y: 604 };
 const FACE = 600;
 const BAND = 574;
-const MARKS = 432;
+const MARKS = 410;
 
 const angle = (score: number) => 180 - score * 0.9;
 /** Rounded so server and browser print identical markup. */
@@ -86,7 +86,8 @@ export function Dial({ incidents, className = "" }: { incidents: DialIncident[];
         return <line key={minute} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="stroke-bone" strokeWidth={major ? 9 : 3} aria-hidden />;
       })}
       {HOURS.map(({ score, numeral }) => {
-        const p = at(score, BAND - 84);
+        // Two-digit numerals on the slope need more room to clear their tick.
+        const p = at(score, BAND - (numeral === "10" ? 100 : 84));
         return (
           <text key={numeral} x={p.x} y={p.y + 3} textAnchor="middle" dominantBaseline="middle" className="fill-bone text-[52px] font-extrabold" aria-hidden>
             {numeral}
@@ -95,9 +96,9 @@ export function Dial({ incidents, className = "" }: { incidents: DialIncident[];
       })}
 
       <g className="dial-hand" style={{ transform: `rotate(${round(top * 0.9)}deg)`, transformOrigin: `${C.x}px ${C.y}px` }} aria-hidden>
-        <path d={`M${C.x + 70} ${C.y - 15}L${C.x - 385} ${C.y - 5}V${C.y + 5}L${C.x + 70} ${C.y + 15}Z`} className="fill-bone" />
+        <path d={`M${C.x + 70} ${C.y - 15}L${C.x - 360} ${C.y - 5}V${C.y + 5}L${C.x + 70} ${C.y + 15}Z`} className="fill-signal" />
       </g>
-      <circle cx={C.x} cy={C.y} r={25} className="fill-bone" aria-hidden />
+      <circle cx={C.x} cy={C.y} r={25} className="fill-signal" aria-hidden />
 
       {stack(incidents).map((incident) => {
         const p = at(incident.score, MARKS - incident.lane * 38);

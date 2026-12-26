@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { StreamMark } from "@/lib/services/queries";
 import { SeverityShape } from "./severity";
 
-const COLUMNS = 50;
 const CELL = 24;
 
 /**
@@ -10,10 +9,20 @@ const CELL = 24;
  * speck. The record that first revealed an incident gets its severity shape.
  */
 export function RecordField({ marks }: { marks: StreamMark[] }) {
-  const rows = Math.ceil(marks.length / COLUMNS);
+  // Phones get fewer, larger columns. Only one of the two is ever displayed.
+  return (
+    <>
+      <Field marks={marks} columns={20} className="sm:hidden" />
+      <Field marks={marks} columns={50} className="max-sm:hidden" />
+    </>
+  );
+}
+
+function Field({ marks, columns, className }: { marks: StreamMark[]; columns: number; className: string }) {
+  const rows = Math.ceil(marks.length / columns);
   const place = (index: number) => ({
-    x: (index % COLUMNS) * CELL + CELL / 2,
-    y: Math.floor(index / COLUMNS) * CELL + CELL / 2,
+    x: (index % columns) * CELL + CELL / 2,
+    y: Math.floor(index / columns) * CELL + CELL / 2,
   });
   // One path per kind keeps hundreds of specks down to three elements.
   const specks = { unmatched: "", repeat: "", rejected: "" };
@@ -26,7 +35,7 @@ export function RecordField({ marks }: { marks: StreamMark[] }) {
   });
 
   return (
-    <svg viewBox={`0 0 ${COLUMNS * CELL} ${rows * CELL}`} className="w-full" role="group" aria-label={`${marks.length} records in arrival order, with the first sighting of each incident highlighted.`}>
+    <svg viewBox={`0 0 ${columns * CELL} ${rows * CELL}`} className={`w-full ${className}`} role="group" aria-label={`${marks.length} records in arrival order, with the first sighting of each incident highlighted.`}>
       <path d={specks.unmatched} className="stroke-edge" strokeWidth={4.5} strokeLinecap="round" fill="none" aria-hidden />
       <path d={specks.repeat} className="stroke-muted" strokeWidth={3} fill="none" aria-hidden />
       <path d={specks.rejected} className="stroke-edge" strokeWidth={2.5} fill="none" aria-hidden />

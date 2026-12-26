@@ -2,7 +2,7 @@ import { CRITICALITIES, type Criticality } from "@/lib/domain/types";
 import { Identifier } from "./identifier";
 import { SeverityGlyph } from "./severity";
 
-const ROW = 60;
+const ROW = 68;
 
 interface Props {
   identifier: string;
@@ -17,7 +17,7 @@ export function BlastRadius({ identifier, leakedServiceId, services }: Props) {
   const middle = height / 2;
   return (
     <div className="mt-5 grid grid-cols-[minmax(0,1fr)_clamp(2.5rem,9vw,7rem)_minmax(0,1.4fr)] items-center">
-      <p className="rounded-xl bg-bone px-4 pt-3 pb-2.5 font-bold break-words text-ground"><Identifier value={identifier} /></p>
+      <p className="pr-3 text-right text-lg leading-tight font-bold break-words max-sm:text-base"><Identifier value={identifier} /></p>
       <svg viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" style={{ height }} className="w-full" aria-hidden>
         {sorted.map((service, index) => {
           const y = index * ROW + ROW / 2;

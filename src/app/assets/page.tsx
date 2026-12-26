@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { changePolicy, createAsset, deleteAsset, importFeed } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
+import { Identifier } from "@/components/identifier";
 import { getDb } from "@/lib/db/client";
 import { can } from "@/lib/domain/containment";
 import { ASSET_KINDS } from "@/lib/domain/types";
@@ -44,12 +45,13 @@ export default async function AssetsPage() {
         ) : (
           <ul className="space-y-7">
             {assets.map((asset) => (
-              <li key={asset.id} className="flex flex-wrap items-end justify-between gap-x-8 gap-y-1">
+              <li key={asset.id} className="grid items-start gap-x-10 gap-y-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_5rem]">
                 <div className="min-w-0">
-                  <p className="text-2xl leading-tight font-bold break-all sm:text-4xl">{asset.value}</p>
+                  <p className="text-xl leading-tight font-bold break-words sm:text-3xl"><Identifier value={asset.value} /></p>
                   <p className="mt-1 text-muted">{ASSET_LABEL[asset.kind]}, {formatNumber(asset.matches)} {asset.matches === 1 ? "record" : "records"} matched</p>
                 </div>
-                {canRemove && <ActionForm action={deleteAsset} fields={{ id: asset.id }} label="Remove" busy="Removing" variant="quiet" describe={asset.value} confirm={`Stop monitoring ${asset.value}? Existing incidents stay.`} />}
+                <Tally count={asset.matches} />
+                {canRemove && <ActionForm action={deleteAsset} fields={{ id: asset.id }} label="Remove" busy="Removing" variant="quiet" className="md:justify-self-end" buttonClassName="!min-h-11 !px-0" describe={asset.value} confirm={`Stop monitoring ${asset.value}? Existing incidents stay.`} />}
               </li>
             ))}
           </ul>
@@ -84,5 +86,18 @@ export default async function AssetsPage() {
         </section>
       </div>
     </>
+  );
+}
+
+const TALLY_LIMIT = 150;
+
+/** The dashboard's record marks again: one stroke for each record this asset caught. */
+function Tally({ count }: { count: number }) {
+  if (count === 0) return <p className="pt-1.5 text-muted">Nothing caught yet</p>;
+  return (
+    <div aria-hidden className="flex flex-wrap gap-x-[5px] gap-y-1.5 pt-2">
+      {Array.from({ length: Math.min(count, TALLY_LIMIT) }, (_, index) => <span key={index} className="h-3.5 w-[3px] bg-bone" />)}
+      {count > TALLY_LIMIT && <span className="text-sm leading-none text-muted">and {count - TALLY_LIMIT} more</span>}
+    </div>
   );
 }

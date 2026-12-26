@@ -2,18 +2,20 @@
 
 @theme {
   --color-*: initial;
-  --color-ground: #1b2725;
-  --color-panel: #22302e;
-  --color-raised: #2e3f3c;
-  --color-line: #45595494;
-  --color-edge: #6f8780;
-  --color-bone: #ede7d6;
-  --color-muted: #b1beb5;
-  --color-critical: #e4684a;
-  --color-high: #e0ae45;
-  --color-medium: #4f9ccb;
-  --color-low: #93a39b;
-  --color-ok: #8fc2a0;
+  /* Royal blue, cream white, red, and one neon that only marks "act here". */
+  --color-ground: #13208f;
+  --color-panel: #1d2ca6;
+  --color-raised: #2b3cbd;
+  --color-line: #ffffff2e;
+  --color-edge: #8b98ee;
+  --color-bone: #fff8e8;
+  --color-muted: #cdd3fa;
+  --color-critical: #ff6a5a;
+  --color-high: #ffc53d;
+  --color-medium: #5fd0ff;
+  --color-low: #aab4ee;
+  --color-ok: #6df0a8;
+  --color-signal: #d6ff3f;
   --font-sans: "Overpass Variable", system-ui, sans-serif;
   --font-mono: "Overpass Mono Variable", ui-monospace, monospace;
 }
@@ -35,7 +37,7 @@
     text-wrap: balance;
   }
   :focus-visible {
-    outline: 3px solid var(--color-high);
+    outline: 3px solid var(--color-signal);
     outline-offset: 3px;
     border-radius: 4px;
   }
@@ -50,22 +52,23 @@
 
 @layer components {
   /*
-   * The lit plate: one cream enamel surface per page, marking where to look or
+   * The lit plate: one cream surface per page, marking where to look or
    * act. It swaps the palette, so everything placed inside adapts by itself.
    */
   .lit {
-    --color-ground: #ede7d6;
-    --color-panel: #e2dbc6;
-    --color-raised: #d6ceb6;
-    --color-line: #1b272533;
-    --color-edge: #66756e;
-    --color-bone: #1b2725;
-    --color-muted: #48574f;
-    --color-critical: #b93a1b;
-    --color-high: #8f5d00;
-    --color-medium: #1f6694;
-    --color-low: #5a6962;
-    --color-ok: #2a6e44;
+    --color-ground: #fff8e8;
+    --color-panel: #f3ead3;
+    --color-raised: #e6dbbf;
+    --color-line: #111c7a30;
+    --color-edge: #6470b8;
+    --color-bone: #111c7a;
+    --color-muted: #46508f;
+    --color-critical: #d3161f;
+    --color-high: #955000;
+    --color-medium: #1f49d8;
+    --color-low: #5d668f;
+    --color-ok: #0f6b3d;
+    --color-signal: #d3161f;
     background: var(--color-ground);
     color: var(--color-bone);
     color-scheme: light;
@@ -92,12 +95,12 @@
     cursor: not-allowed;
   }
   .btn-primary {
-    background: var(--color-bone);
+    background: var(--color-signal);
     color: var(--color-ground);
-    box-shadow: inset 0 0 0 3px var(--color-bone), inset 0 0 0 4.5px var(--color-ground);
+    box-shadow: inset 0 0 0 3px var(--color-signal), inset 0 0 0 4.5px var(--color-ground);
   }
   .btn-primary:hover:not(:disabled) {
-    box-shadow: inset 0 0 0 3px var(--color-bone), inset 0 0 0 6px var(--color-ground);
+    box-shadow: inset 0 0 0 3px var(--color-signal), inset 0 0 0 6px var(--color-ground);
   }
   .btn-plain {
     box-shadow: inset 0 0 0 1.5px var(--color-edge);

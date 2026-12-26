@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { reset, simulate } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
+import { EventGroups } from "@/components/event-groups";
 import { clockReading, Dial } from "@/components/dial";
 import { RecordField } from "@/components/record-field";
 import { SeverityGlyph, SeverityShape } from "@/components/severity";
 import { getDb } from "@/lib/db/client";
 import type { Severity } from "@/lib/domain/types";
-import { actorName, EVENT_LABEL, formatDateTime, formatNumber, SEVERITY_LABEL } from "@/lib/format";
-import { getDashboard, type ActivityGroup } from "@/lib/services/queries";
+import { formatNumber, SEVERITY_LABEL } from "@/lib/format";
+import { getDashboard } from "@/lib/services/queries";
 
 export default async function DashboardPage() {
   const data = await getDashboard(await getDb());
@@ -16,9 +17,9 @@ export default async function DashboardPage() {
 
   return (
     <>
-      <section className="relative -mt-6 grid lg:mx-[calc(50%-50vw)] lg:min-h-[min(41rem,52vw)] lg:px-[max(2rem,calc(50vw-38rem))]">
+      <section className="relative -mt-6 grid lg:mx-[calc(50%-50vw)] lg:min-h-[min(47.5rem,50vw)] lg:px-[max(2rem,calc(50vw-38rem))]">
         <div className="relative z-10 pt-8 lg:w-[46%] lg:self-center lg:py-10">
-          <h1 className="text-[clamp(3.5rem,8.4vw,8rem)] leading-[0.92] font-extrabold tracking-[-0.03em]">
+          <h1 className="text-[clamp(3.5rem,8.4vw,9.5rem)] leading-[0.92] font-extrabold tracking-[-0.03em]">
             {empty ? "Nothing leaked yet" : top ? clockReading(top.score) : "All clear"}
           </h1>
           <p className="mt-6 max-w-[40ch] text-lg text-muted">
@@ -26,18 +27,18 @@ export default async function DashboardPage() {
             {!empty && !top && "Every incident is contained or dismissed. The hand is back at nine o'clock."}
             {top && (
               <>
-                The hand rests on the worst open leak: <Link href={`/incidents/${top.id}`} className="textlink font-semibold text-bone">{top.identifier}</Link>
+                The hand rests on the worst open leak: <Link href={`/incidents/${top.id}`} className="textlink inline-block font-semibold text-bone">{top.identifier}</Link>
                 {top.serviceName && ` on ${top.serviceName}`}, scored {top.score} of 100. Contain it and the hand moves back.
               </>
             )}
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <ActionForm action={simulate} label="Simulate breach" busy="Ingesting records" variant={empty ? "primary" : "plain"} buttonClassName="!min-h-13 !px-6 text-lg" />
-            {top && <Link href={`/incidents/${top.id}`} className="btn btn-primary !min-h-13 !px-6 text-lg">Open the worst leak</Link>}
+            <ActionForm action={simulate} label="Simulate breach" busy="Ingesting records" variant="primary" buttonClassName="!min-h-13 !px-6 text-lg" />
+            {top && <Link href={`/incidents/${top.id}`} className="btn btn-plain !min-h-13 !px-6 text-lg">Open the worst leak</Link>}
             <ActionForm action={reset} label="Reset demo" busy="Resetting" variant="quiet" confirm="Reset the demo? This clears every record, incident and audit entry for everyone using this site." />
           </div>
         </div>
-        <Dial incidents={data.activeIncidents} className="mt-8 -mr-5 w-[calc(100%+1.25rem)] lg:absolute lg:right-0 lg:bottom-0 lg:m-0 lg:w-[min(45rem,54vw)]" />
+        <Dial incidents={data.activeIncidents} className="mt-8 -mr-5 w-[calc(100%+1.25rem)] lg:absolute lg:right-0 lg:bottom-0 lg:m-0 lg:w-[min(52rem,54vw)]" />
       </section>
 
       {!empty && (
@@ -72,7 +73,7 @@ export default async function DashboardPage() {
             <section aria-labelledby="activity">
               <h2 id="activity" className="text-3xl font-extrabold tracking-tight">Lately</h2>
               <p className="mt-2 text-muted">The newest events. <Link href="/audit" className="textlink text-bone">Read the full audit log</Link></p>
-              <ol className="mt-6 space-y-4">{data.activity.map((entry) => <Activity key={entry.id} entry={entry} />)}</ol>
+              <EventGroups entries={data.activity} limit={4} />
             </section>
           </div>
         </>
@@ -96,26 +97,14 @@ function SeverityRow({ severity, active, closed }: { severity: Severity; active:
   const total = active + closed;
   return (
     <li>
-      <Link href={`/incidents?severity=${severity}`} className="group grid min-h-14 grid-cols-[5.5rem_1fr_auto] items-center gap-4">
+      <Link href={`/incidents?severity=${severity}`} className="group grid min-h-14 grid-cols-[4.75rem_1fr_auto] items-center gap-3 sm:gap-4">
         <span className="text-lg font-bold underline decoration-transparent underline-offset-4 group-hover:decoration-current">{SEVERITY_LABEL[severity]}</span>
         <span aria-hidden className="flex flex-wrap items-center gap-1.5">
-          {Array.from({ length: Math.min(total, SHAPE_LIMIT) }, (_, index) => <SeverityGlyph key={index} severity={severity} size={26} hollow={index >= active} />)}
+          {Array.from({ length: Math.min(total, SHAPE_LIMIT) }, (_, index) => <SeverityGlyph key={index} severity={severity} size={24} hollow={index >= active} />)}
           {total > SHAPE_LIMIT && <span className="text-sm text-muted">and {total - SHAPE_LIMIT} more</span>}
         </span>
         <span className="text-muted">{active} of {total} open</span>
       </Link>
-    </li>
-  );
-}
-
-function Activity({ entry }: { entry: ActivityGroup }) {
-  return (
-    <li>
-      <p className="font-semibold">
-        {EVENT_LABEL[entry.action] ?? entry.action}
-        {entry.count > 1 ? `, ${entry.count} times` : `: ${entry.target}`}
-      </p>
-      <p className="text-sm text-muted">{actorName(entry.actor)}, <time dateTime={entry.at.toISOString()}>{formatDateTime(entry.at)}</time></p>
     </li>
   );
 }

@@ -66,7 +66,7 @@ export async function getDashboard(db: Database) {
     openCriticals: severities[0].active,
     severities,
     activeIncidents,
-    activity: groupActivity(activity).slice(0, 6),
+    activity: activity,
     stream: markFirstSightings(stream),
   };
 }
@@ -89,19 +89,6 @@ function markFirstSightings(
     seen.add(record.incidentId);
     return { kind: "incident", id: record.incidentId, severity: record.severity, identifier: record.identifier };
   });
-}
-
-export type ActivityGroup = typeof auditLog.$inferSelect & { count: number };
-
-/** Folds a run of the same event by the same actor into one line. */
-function groupActivity(entries: (typeof auditLog.$inferSelect)[]): ActivityGroup[] {
-  const groups: ActivityGroup[] = [];
-  for (const entry of entries) {
-    const last = groups[groups.length - 1];
-    if (last && last.action === entry.action && last.actor === entry.actor) last.count++;
-    else groups.push({ ...entry, count: 1 });
-  }
-  return groups;
 }
 
 export interface IncidentFilters {

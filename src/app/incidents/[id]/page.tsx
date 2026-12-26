@@ -4,8 +4,8 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { changeStatus } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
-import { AuditList } from "@/components/audit-list";
 import { BlastRadius } from "@/components/blast-radius";
+import { EventGroups } from "@/components/event-groups";
 import { Containment } from "@/components/containment";
 import { Identifier } from "@/components/identifier";
 import { SeverityGlyph, SeverityTag } from "@/components/severity";
@@ -96,7 +96,7 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
 
         <section aria-labelledby="history" className="order-4">
           <h2 id="history" className="text-2xl font-bold">History</h2>
-          <div className="[&_li]:sm:grid-cols-1"><AuditList entries={history} linkIncidents={false} /></div>
+          <EventGroups entries={history} hideTitle />
         </section>
         </div>
       </div>
@@ -113,7 +113,7 @@ function ScoreBreakdown({ score, factors }: { score: number; factors: ScoreFacto
       <div aria-hidden className="mt-6">
         <div className="flex h-14 bg-panel">
           {factors.filter((factor) => factor.points > 0).map((factor) => (
-            <div key={factor.key} style={{ width: `${factor.points}%` }} className="flex items-center justify-center border-r-2 border-ground bg-bone text-xl font-extrabold text-ground">
+            <div key={factor.key} style={{ width: `${factor.points}%` }} className="flex items-center justify-center border-r-2 border-ground bg-raised text-xl font-extrabold">
               {factor.points}
             </div>
           ))}

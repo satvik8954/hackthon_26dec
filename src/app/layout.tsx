@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   title: { default: "LeakGuard", template: "%s | LeakGuard" },
   description: "Early warning for exposed credentials. Matches leaked records to your people and services, ranks the risk and guides containment.",
 };
-export const viewport: Viewport = { themeColor: "#1b2725" };
+export const viewport: Viewport = { themeColor: "#13208f" };
 
 // Every page shows live incident data, so nothing is prerendered.
 export const dynamic = "force-dynamic";
@@ -30,11 +30,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <a href="#main" className="btn btn-primary sr-only z-30 focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
         <NoticeProvider>
           <header>
-            <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-10 gap-y-2 px-5 py-4 lg:px-8">
+            <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4 md:gap-x-10 lg:px-8">
               <Link href="/" className="flex items-center gap-2.5 text-xl font-extrabold">
                 <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden>
                   <path d="M3 23A20 20 0 0 1 23 3" fill="none" stroke="var(--color-bone)" strokeWidth="3" />
-                  <path d="M23 23L15.5 6.5" stroke="var(--color-critical)" strokeWidth="3" />
+                  <path d="M23 23L15.5 6.5" stroke="var(--color-signal)" strokeWidth="3" />
                 </svg>
                 LeakGuard
               </Link>
