@@ -84,7 +84,7 @@ export async function requestContainment(
     return { requested: pending.length, claimed: needsApproval ? [] : await claim(tx, pending, POLICY_ACTOR) };
   });
 
-  for (const action of claimed) await run(db, action);
+  await runAll(db, incidentId, claimed);
   return { requested, ran: claimed.length > 0 };
 }
 
@@ -119,9 +119,7 @@ export async function approveContainment(
     return claim(tx, waiting, actor.id);
   });
 
-  const tally = { succeeded: 0, failed: 0 };
-  for (const action of approved) tally[await run(db, action)]++;
-  return tally;
+  return runAll(db, incidentId, approved);
 }
 
 /** Sends a waiting action back to recommended. */
@@ -174,7 +172,8 @@ export async function retryContainment(
     const [claimed] = await claim(tx, [found], found.approvedBy!);
     return claimed;
   });
-  return run(db, action);
+  const { succeeded } = await runAll(db, incidentId, [action]);
+  return succeeded === 1 ? "succeeded" : "failed";
 }
 
 /** True when the worker that was running this action has gone away. */
@@ -204,65 +203,89 @@ async function claim(tx: Executor, actions: Action[], approvedBy: string): Promi
 }
 
 /**
- * Calls the connector for a claimed action and records the outcome. The call
- * happens outside any transaction, so a slow provider never holds a lock.
+ * Calls the connectors for claimed actions side by side, then records every
+ * outcome in one transaction. The calls happen outside any transaction, so a
+ * slow provider never holds a lock.
  */
-async function run(db: Database, action: Action): Promise<"succeeded" | "failed"> {
+async function runAll(
+  db: Database,
+  incidentId: number,
+  actions: Action[],
+): Promise<{ succeeded: number; failed: number }> {
+  const tally = { succeeded: 0, failed: 0 };
+  if (actions.length === 0) return tally;
+
   const [row] = await db
     .select({ incident: incidents, serviceName: services.name })
     .from(incidents)
     .leftJoin(services, eq(services.id, incidents.serviceId))
-    .where(eq(incidents.id, action.incidentId));
+    .where(eq(incidents.id, incidentId));
+  const outcomes = await Promise.all(
+    actions.map(async (action) => ({
+      action,
+      ...(await callConnector(action, row.incident, row.serviceName ?? row.incident.serviceHost ?? "an unknown service")),
+    })),
+  );
 
-  let result: { ok: boolean; message: string };
-  try {
-    result = await connectors[action.type]({
-      idempotencyKey: `containment-${action.id}`,
-      identifier: row.incident.identifier,
-      serviceName: row.serviceName ?? row.incident.serviceHost ?? "an unknown service",
-      serviceHost: row.incident.serviceHost,
-      attempt: action.attempts,
-    });
-  } catch (error) {
-    console.error("connector threw", { actionId: action.id, type: action.type, error });
-    result = { ok: false, message: "The connector stopped unexpectedly" };
-  }
-
-  const status = result.ok ? "succeeded" : "failed";
   await db.transaction(async (tx) => {
-    const incident = await loadIncident(tx, action.incidentId);
-    const recorded = await tx
-      .update(containmentActions)
-      .set({ status, result: result.message, updatedAt: new Date() })
-      // Ignore a late answer if a newer attempt has taken over.
-      .where(and(eq(containmentActions.id, action.id), eq(containmentActions.attempts, action.attempts)))
-      .returning({ id: containmentActions.id });
-    if (recorded.length === 0) return;
-    await audit(tx, {
-      actor: "connector",
-      action: `containment.${status}`,
-      target: target(action, incident),
-      detail: result.message,
-      incidentId: incident.id,
-    });
+    const incident = await loadIncident(tx, incidentId);
+    const recorded = await Promise.all(
+      outcomes.map(({ action, ok, message }) =>
+        tx
+          .update(containmentActions)
+          .set({ status: ok ? "succeeded" : "failed", result: message, updatedAt: new Date() })
+          // Ignore a late answer if a newer attempt has taken over.
+          .where(and(eq(containmentActions.id, action.id), eq(containmentActions.attempts, action.attempts)))
+          .returning({ id: containmentActions.id }),
+      ),
+    );
+    await audit(
+      tx,
+      outcomes
+        .filter((_, index) => recorded[index].length > 0)
+        .map(({ action, ok, message }) => ({
+          actor: "connector",
+          action: ok ? "containment.succeeded" : "containment.failed",
+          target: target(action, incident),
+          detail: message,
+          incidentId,
+        })),
+    );
 
     const [unfinished] = await tx
       .select({ id: containmentActions.id })
       .from(containmentActions)
-      .where(and(eq(containmentActions.incidentId, incident.id), ne(containmentActions.status, "succeeded")))
+      .where(and(eq(containmentActions.incidentId, incidentId), ne(containmentActions.status, "succeeded")))
       .limit(1);
-    if (!unfinished) {
-      await tx.update(incidents).set({ status: "contained" }).where(eq(incidents.id, incident.id));
+    if (!unfinished && incident.status !== "contained") {
+      await tx.update(incidents).set({ status: "contained" }).where(eq(incidents.id, incidentId));
       await audit(tx, {
         actor: "pipeline",
         action: "incident.contained",
         target: incident.identifier,
         detail: "Every containment action succeeded",
-        incidentId: incident.id,
+        incidentId,
       });
     }
   });
-  return status;
+
+  for (const { ok } of outcomes) tally[ok ? "succeeded" : "failed"]++;
+  return tally;
+}
+
+async function callConnector(action: Action, incident: Incident, serviceName: string) {
+  try {
+    return await connectors[action.type]({
+      idempotencyKey: `containment-${action.id}`,
+      identifier: incident.identifier,
+      serviceName,
+      serviceHost: incident.serviceHost,
+      attempt: action.attempts,
+    });
+  } catch (error) {
+    console.error("connector threw", { actionId: action.id, type: action.type, error });
+    return { ok: false, message: "The connector stopped unexpectedly" };
+  }
 }
 
 /** Called after ingest for new incidents the policy allows to run on their own. */
@@ -285,7 +308,7 @@ export async function runAutomatically(db: Database, incidentIds: number[]): Pro
       );
       return claim(tx, actions, POLICY_ACTOR);
     });
-    for (const action of claimed) await run(db, action);
+    await runAll(db, incidentId, claimed);
   }
 }
 

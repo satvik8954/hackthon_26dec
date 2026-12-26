@@ -54,10 +54,15 @@ async function ingestInTransaction(
   feed: { name: string; records: readonly unknown[] },
   options: { hmacKey: string; now: Date },
 ): Promise<{ result: IngestResult; automatic: number[] }> {
+  const [assets, directory, serviceList] = await Promise.all([
+    tx.select().from(monitoredAssets),
+    tx.select().from(identities),
+    tx.select().from(services),
+  ]);
   const context: PipelineContext = {
-    assets: await tx.select().from(monitoredAssets),
-    identities: await tx.select().from(identities),
-    services: await tx.select().from(services),
+    assets,
+    identities: directory,
+    services: serviceList,
     ...options,
   };
 
@@ -148,7 +153,9 @@ async function upsertIncidents(
   const created: { id: number; identifier: string; score: number; severity: string }[] = [];
   const automatic: number[] = [];
 
-  for (const [key, group] of groups) {
+  // Queries on one connection are pipelined, so running the groups side by side
+  // costs a handful of round trips in total rather than a handful per incident.
+  await Promise.all([...groups].map(async ([key, group]) => {
     const { identifier, identity, service, serviceHost, credentialType } = group[0];
     const provisional = scoreExposure({ identity, service, leakedAt: latest(group), now });
 
@@ -214,7 +221,8 @@ async function upsertIncidents(
       created.push({ id: incidentId, identifier, score, severity });
       if (!requiresApproval(severity, autoContain)) automatic.push(incidentId);
     }
-  }
+  }));
+  created.sort((a, b) => a.id - b.id);
   return { created, updated: groups.size - created.length, automatic };
 }
 

@@ -67,10 +67,12 @@ export async function resetDemoData(tx: Executor, actor: string, now: Date): Pro
  * however long ago the database was seeded.
  */
 export async function refreshDirectoryDates(tx: Executor, now: Date): Promise<void> {
-  for (const identity of DEMO_IDENTITIES) {
-    await tx
-      .update(identities)
-      .set({ lastPasswordChange: daysBefore(now, identity.changedDaysAgo) })
-      .where(eq(identities.email, identity.email));
-  }
+  await Promise.all(
+    DEMO_IDENTITIES.map((identity) =>
+      tx
+        .update(identities)
+        .set({ lastPasswordChange: daysBefore(now, identity.changedDaysAgo) })
+        .where(eq(identities.email, identity.email)),
+    ),
+  );
 }
