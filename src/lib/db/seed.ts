@@ -38,6 +38,8 @@ async function insertReferenceData(tx: Executor, now: Date): Promise<void> {
 
 export async function seedIfEmpty(db: Database, now = new Date()): Promise<boolean> {
   return db.transaction(async (tx) => {
+    // Two deployments may start at the same moment.
+    await tx.execute(sql`select pg_advisory_xact_lock(726355)`);
     const existing = await tx.select({ id: settings.id }).from(settings).limit(1);
     if (existing.length > 0) return false;
     await insertReferenceData(tx, now);
@@ -45,11 +47,15 @@ export async function seedIfEmpty(db: Database, now = new Date()): Promise<boole
   });
 }
 
-/** TRUNCATE is the one way past the append-only audit trigger, and only "Reset demo" uses it. */
+/**
+ * TRUNCATE is the one way past the append-only audit trigger, and only "Reset demo" uses it.
+ * Tables are locked in the order listed. Containment locks incidents first and the
+ * audit log last, so this does the same and the two can't deadlock.
+ */
 export async function resetDemoData(tx: Executor, actor: string, now: Date): Promise<void> {
   await tx.execute(sql`truncate table
-    audit_log, containment_actions, incident_exposures, incidents, raw_exposures,
-    identity_access, identities, services, monitored_assets, settings
+    incidents, settings, containment_actions, incident_exposures, raw_exposures,
+    identity_access, identities, services, monitored_assets, audit_log
     restart identity cascade`);
   await insertReferenceData(tx, now);
   await tx.insert(auditLog).values({

@@ -1,4 +1,4 @@
-import type { ScoreFactor } from "./score";
+import { SEVERITY_FLOOR, type ScoreFactor } from "./score";
 import type { CredentialType, IncidentStatus, Privilege } from "./types";
 
 /** Turns an incident into sentences that someone outside security can follow. */
@@ -42,7 +42,9 @@ export function dangerSummary(input: {
   if (input.status === "dismissed") return "Dismissed. Someone decided this leak needs no action. The reason is in the history.";
   if (input.replaced) return "It has been replaced, so the stolen copy no longer works. Finish the remaining steps.";
   if (!stillWorks(input.factors)) {
-    return `The ${thing} was changed after the leak and MFA is on, so the stolen copy should no longer work. Check for misuse before the change.`;
+    const score = input.factors.reduce((sum, factor) => sum + factor.points, 0);
+    const why = score >= SEVERITY_FLOOR.high ? " It still ranks high because this account can open so much." : "";
+    return `The ${thing} was changed after the leak and MFA is on, so the stolen copy should no longer work. Check for misuse before the change.${why}`;
   }
   if (input.reachable === null) return `The ${thing} may still work, and nobody knows what this account can open. Find its owner.`;
   const [first, second, ...rest] = input.reachable;

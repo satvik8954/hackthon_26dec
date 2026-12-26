@@ -63,7 +63,7 @@ export async function getDashboard(db: Database) {
       .orderBy(desc(auditLog.id))
       .limit(1),
     db
-      .select({ outcome: rawExposures.outcome, incidentId: incidents.id, severity: incidents.severity, identifier: incidents.identifier })
+      .select({ outcome: rawExposures.outcome, incidentId: incidents.id, severity: incidents.severity, identifier: incidents.identifier, status: incidents.status })
       .from(rawExposures)
       .leftJoin(incidentExposures, eq(incidentExposures.rawExposureId, rawExposures.id))
       .leftJoin(incidents, eq(incidents.id, incidentExposures.incidentId))
@@ -103,11 +103,11 @@ const STREAM_LIMIT = 2000;
 
 export type StreamMark =
   | { kind: "rejected" | "unmatched" | "repeat" }
-  | { kind: "incident"; id: number; severity: Severity; identifier: string };
+  | { kind: "incident"; id: number; severity: Severity; identifier: string; closed: boolean };
 
 /** The first record of each incident is the signal. Later ones are repeats that dedup absorbed. */
 function markFirstSightings(
-  stream: { outcome: string; incidentId: number | null; severity: Severity | null; identifier: string | null }[],
+  stream: { outcome: string; incidentId: number | null; severity: Severity | null; identifier: string | null; status: IncidentStatus | null }[],
 ): StreamMark[] {
   const seen = new Set<number>();
   return stream.map((record) => {
@@ -115,7 +115,7 @@ function markFirstSightings(
     if (record.incidentId === null || !record.severity || !record.identifier) return { kind: "unmatched" };
     if (seen.has(record.incidentId)) return { kind: "repeat" };
     seen.add(record.incidentId);
-    return { kind: "incident", id: record.incidentId, severity: record.severity, identifier: record.identifier };
+    return { kind: "incident", id: record.incidentId, severity: record.severity, identifier: record.identifier, closed: record.status !== null && !ACTIVE.includes(record.status) };
   });
 }
 

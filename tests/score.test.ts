@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { recommendActions, requiresApproval, canApprove, canTransition } from "@/lib/domain/containment";
+import { recommendActions, requiresApproval, canApprove } from "@/lib/domain/containment";
 import { freshnessPoints, scoreExposure, severityFor } from "@/lib/domain/score";
 
 const now = new Date("2026-12-26T00:00:00Z");
@@ -37,6 +37,7 @@ describe("scoreExposure", () => {
   it.each([
     ["MFA off, changed since", false, 1, 15],
     ["MFA on, unchanged", true, 100, 15],
+    ["MFA on, last changed at the moment of the leak", true, 10, 15],
     ["MFA on, changed since", true, 1, 0],
   ])("still usable: %s", (_name, mfaEnabled, changed, points) => {
     const { breakdown } = scoreExposure({
@@ -66,12 +67,6 @@ describe("containment rules", () => {
     expect(canApprove({ id: "b", role: "approver" }, "a")).toBe(true);
     expect(canApprove({ id: "a", role: "approver" }, "a")).toBe(false);
     expect(canApprove({ id: "b", role: "analyst" }, "a")).toBe(false);
-  });
-
-  it("does not allow skipping or undoing states", () => {
-    expect(canTransition("recommended", "succeeded")).toBe(false);
-    expect(canTransition("succeeded", "executing")).toBe(false);
-    expect(canTransition("failed", "executing")).toBe(true);
   });
 
   it("recommends MFA only when it is off", () => {

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { dedupKey } from "./dedup";
 import { matchAsset } from "./match";
-import { domainOf, normalizeIdentifier, normalizeServiceHost } from "./normalize";
+import { domainOf, isCleanIdentifier, normalizeDomain, normalizeIdentifier, normalizeServiceHost } from "./normalize";
 import { fingerprintSecret, maskSecret } from "./secret";
 import { CREDENTIAL_TYPES, type Asset, type CredentialType, type Identity, type Service } from "./types";
 
@@ -12,6 +12,7 @@ import { CREDENTIAL_TYPES, type Asset, type CredentialType, type Identity, type 
  */
 
 const CLOCK_SKEW_MS = 86_400_000;
+const OLDEST_LEAK = new Date("1990-01-01T00:00:00Z");
 
 /** Without these two fields a record cannot be stored or de-duplicated at all. */
 export const envelopeSchema = z.object({
@@ -27,11 +28,13 @@ const bodySchema = z.object({
     .max(254)
     .refine((value) => /^[^@\s]+@[^@\s]+\.[^@\s]+$|^[^@\s]+:[^@\s]+$/.test(value), {
       message: "not an email or service identifier",
-    }),
+    })
+    .transform(normalizeIdentifier)
+    .refine(isCleanIdentifier, { message: "has something attached to it" }),
   credentialType: z.enum(CREDENTIAL_TYPES),
   secret: z.string().min(1).max(4096),
   service: z.string().trim().max(253).nullish(),
-  leakedAt: z.coerce.date(),
+  leakedAt: z.coerce.date().min(OLDEST_LEAK),
 });
 
 export interface FeedRecord {
@@ -111,8 +114,11 @@ export function processRecord(input: unknown, context: PipelineContext): Process
     return { outcome: "rejected", source, recordId, reason: "Leak date is in the future" };
   }
 
-  const identifier = normalizeIdentifier(body.data.identifier);
-  const serviceHost = normalizeServiceHost(body.data.service);
+  const { identifier } = body.data;
+  const host = normalizeServiceHost(body.data.service);
+  const service = context.services.find((s) => s.host === host) ?? null;
+  // Some leaks repeat the secret in the service column. Unless it names a known service, drop it rather than store it.
+  const serviceHost = !service && host?.includes(normalizeDomain(secret) || secret) ? null : host;
   const fingerprint = fingerprintSecret(secret, context.hmacKey);
   const common = {
     source,
@@ -136,7 +142,7 @@ export function processRecord(input: unknown, context: PipelineContext): Process
     asset,
     identity:
       context.identities.find((i) => i.email === identifier || i.externalId === identifier) ?? null,
-    service: context.services.find((s) => s.host === serviceHost) ?? null,
+    service,
     dedupKey: dedupKey({ identifier, serviceHost, credentialType, fingerprint }),
   };
 }

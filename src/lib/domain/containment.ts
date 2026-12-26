@@ -1,19 +1,7 @@
-import type { ActionStatus, ActionType, Actor, CredentialType, Role, Severity } from "./types";
+import type { ActionType, Actor, CredentialType, Role, Severity } from "./types";
 
 /** Recorded as the approver when policy, not a person, allowed an action to run. */
 export const POLICY_ACTOR = "policy:auto-contain";
-
-export const ACTION_TRANSITIONS: Record<ActionStatus, readonly ActionStatus[]> = {
-  recommended: ["pending_approval", "executing"],
-  pending_approval: ["executing", "recommended"],
-  executing: ["succeeded", "failed"],
-  failed: ["executing"],
-  succeeded: [],
-};
-
-export function canTransition(from: ActionStatus, to: ActionStatus): boolean {
-  return ACTION_TRANSITIONS[from].includes(to);
-}
 
 /** Critical incidents always need a person. Others do too, unless the policy toggle is on. */
 export function requiresApproval(severity: Severity, autoContain: boolean): boolean {

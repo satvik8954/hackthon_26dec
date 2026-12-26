@@ -27,6 +27,7 @@ describe("plain-language explanations", () => {
     const stale = dangerSummary({ ...base, reachable: [...base.reachable], factors: dead });
     expect(stale).toContain("should no longer work");
     expect(stale).not.toContain("Lock it down");
+    expect(stale).toContain("still ranks high");
   });
 
   it("stops saying the credential works once it has been replaced", () => {

@@ -65,6 +65,8 @@ const ACTORS: Record<string, string> = {
   "policy:auto-contain": "Automatic policy",
 };
 export const actorName = (id: string) => ACTORS[id] ?? id;
+/** Audit details store actor ids. Readers get the names used everywhere else. */
+export const readableDetail = (detail: string) => detail.replace(/\b(demo-analyst|demo-approver|pipeline|policy:auto-contain)\b/g, actorName);
 
 const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });

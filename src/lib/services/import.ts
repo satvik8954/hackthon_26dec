@@ -1,7 +1,7 @@
 import type { Database } from "../db/client";
 import { parseCsv } from "../domain/csv";
-import { normalizeIdentifier } from "../domain/normalize";
-import { isSafeIdentifier } from "../domain/reserved";
+import { isCleanIdentifier, normalizeIdentifier, normalizeServiceHost } from "../domain/normalize";
+import { isReservedDomain, isSafeIdentifier } from "../domain/reserved";
 import { fingerprintSecret } from "../domain/secret";
 import type { Actor } from "../domain/types";
 import { UserError } from "./errors";
@@ -22,6 +22,8 @@ export async function importCsv(
   authorize(actor, "feed.ingest");
   if (file.text.length > MAX_CSV_BYTES) throw new UserError("That file is too large. The limit is 500 KB.");
 
+  if (file.text.includes("\0")) throw new UserError("That file isn't plain text. Save it as a CSV file and try again.");
+
   const [header, ...rows] = parseCsv(file.text);
   if (!header || rows.length === 0) throw new UserError("That file has no records. Add a header row and at least one record.");
   if (rows.length > MAX_CSV_ROWS) throw new UserError(`That file has ${rows.length} records. The limit is ${MAX_CSV_ROWS}.`);
@@ -33,7 +35,12 @@ export async function importCsv(
   const records = rows.map((row, index) => {
     const cell = (name: string) => row[columns.indexOf(name)] ?? "";
     const identifier = cell("identifier");
-    if (identifier.includes("@") && !isSafeIdentifier(normalizeIdentifier(identifier))) {
+    const host = normalizeServiceHost(cell("service"));
+    const account = normalizeIdentifier(identifier);
+    // Malformed accounts are left for the pipeline, which rejects just that record.
+    const realAccount = account.includes("@") && isCleanIdentifier(account) && !isSafeIdentifier(account);
+    const realService = host !== null && host.includes(".") && !isReservedDomain(host);
+    if (realAccount || realService) {
       throw new UserError(
         `Record ${index + 1} uses a domain that could be real, so nothing was imported. Use reserved domains such as acme.example.`,
       );

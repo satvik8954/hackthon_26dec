@@ -148,13 +148,17 @@ async function withdraw(tx: Executor, actions: Action[]): Promise<void> {
     .where(inArray(containmentActions.id, actions.map((action) => action.id)));
 }
 
-/** The original approval still stands, so a retry does not need a second one. */
+/**
+ * A person's approval still stands, so their retry needs no second one. Policy
+ * approval only holds while policy still allows it: a newer sighting may have
+ * made the incident critical, and then a person has to approve.
+ */
 export async function retryContainment(
   db: Database,
   actor: Actor,
   incidentId: number,
   actionId: number,
-): Promise<"succeeded" | "failed"> {
+): Promise<"succeeded" | "failed" | "needs_approval"> {
   authorize(actor, "containment.retry");
   const action = await db.transaction(async (tx) => {
     const incident = await loadIncident(tx, incidentId);
@@ -162,6 +166,29 @@ export async function retryContainment(
     const [found] = await actionsWith(tx, incidentId, ["failed", "executing"], [actionId]);
     if (!found) throw new UserError("That action has nothing to retry.");
     if (found.status === "executing" && !isStale(found)) throw new UserError("That action is still running.");
+
+    let approvedBy = found.approvedBy!;
+    if (approvedBy === POLICY_ACTOR && requiresApproval(incident.severity, await isAutoContainOn(tx))) {
+      if (!canApprove(actor, found.requestedBy)) {
+        await submit(tx, [found], actor.id);
+        await audit(tx, {
+          actor: actor.id,
+          action: "containment.requested",
+          target: target(found, incident),
+          detail: "Policy no longer allows this, so it is waiting for an approver",
+          incidentId,
+        });
+        return null;
+      }
+      approvedBy = actor.id;
+      await audit(tx, {
+        actor: actor.id,
+        action: "containment.approved",
+        target: target(found, incident),
+        detail: `Requested by ${found.requestedBy}`,
+        incidentId,
+      });
+    }
     await audit(tx, {
       actor: actor.id,
       action: "containment.retried",
@@ -169,9 +196,10 @@ export async function retryContainment(
       detail: `Attempt ${found.attempts + 1}`,
       incidentId,
     });
-    const [claimed] = await claim(tx, [found], found.approvedBy!);
+    const [claimed] = await claim(tx, [found], approvedBy);
     return claimed;
   });
+  if (!action) return "needs_approval";
   const { succeeded } = await runAll(db, incidentId, [action]);
   return succeeded === 1 ? "succeeded" : "failed";
 }
@@ -185,7 +213,7 @@ async function submit(tx: Executor, actions: Action[], requestedBy: string): Pro
   if (actions.length === 0) return;
   await tx
     .update(containmentActions)
-    .set({ status: "pending_approval", requestedBy, result: null, updatedAt: new Date() })
+    .set({ status: "pending_approval", requestedBy, approvedBy: null, result: null, updatedAt: new Date() })
     .where(inArray(containmentActions.id, actions.map((action) => action.id)));
 }
 
@@ -220,6 +248,7 @@ async function runAll(
     .from(incidents)
     .leftJoin(services, eq(services.id, incidents.serviceId))
     .where(eq(incidents.id, incidentId));
+  if (!row) throw new UserError("The demo was reset before this could run.");
   const outcomes = await Promise.all(
     actions.map(async (action) => ({
       action,
@@ -234,8 +263,14 @@ async function runAll(
         tx
           .update(containmentActions)
           .set({ status: ok ? "succeeded" : "failed", result: message, updatedAt: new Date() })
-          // Ignore a late answer if a newer attempt has taken over.
-          .where(and(eq(containmentActions.id, action.id), eq(containmentActions.attempts, action.attempts)))
+          // Ignore a late answer if the action has moved on without it.
+          .where(
+            and(
+              eq(containmentActions.id, action.id),
+              eq(containmentActions.status, "executing"),
+              eq(containmentActions.attempts, action.attempts),
+            ),
+          )
           .returning({ id: containmentActions.id }),
       ),
     );
@@ -288,28 +323,36 @@ async function callConnector(action: Action, incident: Incident, serviceName: st
   }
 }
 
+const AUTOMATIC_BATCH = 10;
+
 /** Called after ingest for new incidents the policy allows to run on their own. */
 export async function runAutomatically(db: Database, incidentIds: number[]): Promise<void> {
-  for (const incidentId of incidentIds) {
-    const claimed = await db.transaction(async (tx) => {
-      const incident = await loadIncident(tx, incidentId);
-      if (requiresApproval(incident.severity, await isAutoContainOn(tx))) return [];
-      const actions = await actionsWith(tx, incidentId, ["recommended"]);
-      await submit(tx, actions, "pipeline");
-      await audit(
-        tx,
-        actions.map((action) => ({
-          actor: POLICY_ACTOR,
-          action: "containment.requested",
-          target: target(action, incident),
-          detail: "Allowed by policy without approval",
-          incidentId,
-        })),
-      );
-      return claim(tx, actions, POLICY_ACTOR);
-    });
-    await runAll(db, incidentId, claimed);
+  for (let start = 0; start < incidentIds.length; start += AUTOMATIC_BATCH) {
+    await Promise.all(incidentIds.slice(start, start + AUTOMATIC_BATCH).map((id) => runOneAutomatically(db, id)));
   }
+}
+
+async function runOneAutomatically(db: Database, incidentId: number): Promise<void> {
+  const claimed = await db.transaction(async (tx) => {
+    const incident = await loadIncident(tx, incidentId);
+    // Someone may have dismissed it, or the severity or policy may have changed, since ingest.
+    if (!ACTIVE_STATUSES.includes(incident.status)) return [];
+    if (requiresApproval(incident.severity, await isAutoContainOn(tx))) return [];
+    const actions = await actionsWith(tx, incidentId, ["recommended"]);
+    await submit(tx, actions, "pipeline");
+    await audit(
+      tx,
+      actions.map((action) => ({
+        actor: POLICY_ACTOR,
+        action: "containment.requested",
+        target: target(action, incident),
+        detail: "Allowed by policy without approval",
+        incidentId,
+      })),
+    );
+    return claim(tx, actions, POLICY_ACTOR);
+  });
+  await runAll(db, incidentId, claimed);
 }
 
 const TRIAGE: Record<IncidentStatus, readonly IncidentStatus[]> = {

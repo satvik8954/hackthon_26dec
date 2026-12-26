@@ -37,7 +37,7 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
   return (
     <>
       <Link href="/incidents" className="textlink inline-flex min-h-11 items-center">Incidents</Link>
-      <header className="mt-2 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
+      <header className="mt-2">
         <div className="min-w-0">
           <h1 className="!text-[clamp(1.875rem,4.4vw,3.25rem)] break-words"><Identifier value={incident.identifier} /></h1>
           <p className="mt-3 max-w-[54ch] text-[1.1875rem] sm:text-[1.3125rem]">
@@ -53,24 +53,9 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
             <span>{actions.some((action) => action.status === "pending_approval") ? "Needs approval" : STATUS_LABEL[incident.status]}</span>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {incident.status === "open" && <ActionForm action={changeStatus} fields={{ incidentId: incident.id, status: "investigating" }} label="Start investigating" busy="Saving" />}
-          {(incident.status === "open" || incident.status === "investigating") && canDismiss && (
-            <details className="relative">
-              <summary className="btn btn-quiet list-none">Dismiss</summary>
-              <ActionForm action={changeStatus} fields={{ incidentId: incident.id, status: "dismissed" }} label="Dismiss this leak" busy="Saving" className="z-10 mt-2 w-72 max-w-[85vw] space-y-3 rounded-3xl bg-tile p-5 text-left shadow-[0_12px_40px_-8px_rgb(0_0_0/0.25)] sm:absolute sm:right-0">
-                <label className="block">
-                  <span className="mb-1.5 block">Why is this safe to ignore?</span>
-                  <input name="reason" required minLength={5} maxLength={200} autoComplete="off" className="field" />
-                </label>
-              </ActionForm>
-            </details>
-          )}
-          {incident.status === "dismissed" && <ActionForm action={changeStatus} fields={{ incidentId: incident.id, status: "open" }} label="Reopen" busy="Saving" />}
-        </div>
       </header>
 
-      {/* On small screens both columns dissolve so containment can sit right after the score. */}
+      {/* On small screens both columns dissolve so containment comes first, then the score. */}
       <div className="mt-10 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_23.5rem]">
         <div className="contents lg:block lg:space-y-5">
           <ScoreBreakdown score={incident.score} factors={incident.scoreBreakdown} />
@@ -97,7 +82,7 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
                 <dd className="font-mono text-lg">{sample?.maskedSecret}</dd>
               </div>
               <div className="min-w-0">
-                <dt className="text-muted">Fingerprint (HMAC)</dt>
+                <dt className="text-muted">Fingerprint</dt>
                 <dd className="font-mono text-lg break-all">{sample?.fingerprint?.slice(0, 16)}<span aria-hidden>…</span></dd>
               </div>
             </dl>
@@ -109,6 +94,24 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
 
         <div className="contents lg:block lg:space-y-5">
         <Containment incident={incident} actions={actions} role={actor.role} autoContain={autoContain} stillWorks={stillWorks(incident.scoreBreakdown)} />
+
+        {incident.status !== "contained" && (
+          <section aria-label="Other choices" className="order-1 flex flex-wrap gap-2 px-2">
+            {incident.status === "open" && <ActionForm action={changeStatus} fields={{ incidentId: incident.id, status: "investigating" }} label="Mark as investigating" busy="Saving" variant="quiet" />}
+            {active && canDismiss && (
+              <details className="open:w-full">
+                <summary className="btn btn-quiet list-none">Dismiss</summary>
+                <ActionForm action={changeStatus} fields={{ incidentId: incident.id, status: "dismissed" }} label="Dismiss this leak" busy="Saving" className="tile mt-2 space-y-3">
+                  <label className="block">
+                    <span className="mb-1.5 block">Why is this safe to ignore?</span>
+                    <input name="reason" required minLength={5} maxLength={200} autoComplete="off" className="field" />
+                  </label>
+                </ActionForm>
+              </details>
+            )}
+            {incident.status === "dismissed" && <ActionForm action={changeStatus} fields={{ incidentId: incident.id, status: "open" }} label="Reopen" busy="Saving" />}
+          </section>
+        )}
 
         <section aria-labelledby="history" className="tile order-4">
           <h2 id="history">History</h2>
@@ -123,7 +126,7 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
 function ScoreBreakdown({ score, factors }: { score: number; factors: ScoreFactor[] }) {
   const severity = severityFor(score);
   return (
-    <section aria-labelledby="score" className="tile order-1">
+    <section aria-labelledby="score" className="tile order-2">
       <h2 id="score">Why it scored {score}</h2>
       <p className="mt-1.5 text-muted">
         {SEVERITY_LABEL[severity]} {severity === "low" ? `is anything under ${SEVERITY_FLOOR.medium}` : `starts at ${SEVERITY_FLOOR[severity]}`}. Four things add up to the score.

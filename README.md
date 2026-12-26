@@ -112,6 +112,7 @@ stateDiagram-v2
   executing --> succeeded
   executing --> failed
   failed --> executing: retry
+  failed --> pending_approval: retry, if policy no longer allows it
 ```
 
 An approver can switch on automatic lockdown for new leaks that aren't critical. Critical ones always wait for a person.
@@ -119,7 +120,7 @@ An approver can switch on automatic lockdown for new leaks that aren't critical.
 ### Design decisions
 
 - **HMAC, not a plain hash.** Leaked passwords are guessable. Without the key, a stolen table of SHA-256 hashes could be reversed with a wordlist.
-- **The secret never leaves the pipeline function.** Its output type has no field for it, and a test searches the stored records, incidents and audit log for every secret in the feed.
+- **The secret never leaves the pipeline function.** Its output type has no field for it, and a test searches the stored records, incidents and audit log for every secret in the feed. Passwords glued to an account or a web address, such as `mira@acme.example:password` or `https://mira:password@site`, are cut off or refused.
 - **Other people's data is dropped.** Records that match no asset keep only their domain, such as `*@globex.example`.
 - **Safe to repeat.** Raw records are unique by source and record id, and incidents by dedup key. Source count and dates are recomputed from evidence, so arrival order doesn't matter.
 - **Approval is enforced three times.** In the service, in the four-eyes rule, and in database CHECK constraints that refuse to run an unapproved or self-approved action.
@@ -174,6 +175,7 @@ The matching, duplicate removal, scoring, approval rules, retries and audit log 
 
 - One shared workspace. Everyone using a deployment sees the same data, and anyone can reset it.
 - No rate limiting on the public demo.
+- If someone's password is part of their account name, such as `mira` for `mira@acme.example`, that text is still visible in the name.
 - Freshness is scored when evidence arrives and is not recalculated as days pass.
 - Watchlist entries added later don't match older records, because unmatched records were redacted.
 - Containment doesn't change the directory, since no real system was changed.

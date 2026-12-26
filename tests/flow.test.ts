@@ -1,5 +1,5 @@
 import { asc, eq, sql } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { connectPglite, connectPostgres, type Database } from "@/lib/db/client";
 import { auditLog, containmentActions, incidents, rawExposures } from "@/lib/db/schema";
 import { seedIfEmpty } from "@/lib/db/seed";
@@ -10,9 +10,11 @@ import {
   rejectContainment,
   requestContainment,
   retryContainment,
+  runAutomatically,
   setAutoContain,
   triageIncident,
 } from "@/lib/services/containment";
+import { connectors } from "@/lib/services/connectors";
 import { PermissionError, UserError } from "@/lib/services/errors";
 import { ingestFeed, resetDemo, simulateBreach } from "@/lib/services/ingest";
 import { getDashboard, getIncident, listIncidents } from "@/lib/services/queries";
@@ -186,6 +188,97 @@ describe("automatic containment policy", () => {
     expect((await bySeverity("low")).every((row) => row.status === "contained")).toBe(true);
     // Even an explicit request on the critical one still waits.
     expect(await requestContainment(db, analyst, critical.id)).toMatchObject({ ran: false });
+  });
+});
+
+describe("containment safeguards", () => {
+  const vpnLeak = (daysAgo: number, recordId: string) => ({
+    source: "Paste", recordId, identifier: "nadia.okafor@acme.example", credentialType: "password",
+    secret: "zz-fake-demo-value-0001", service: "vpn.acme.example",
+    leakedAt: new Date(options.now.getTime() - daysAgo * 86_400_000).toISOString(),
+  });
+  const send = (record: object) => ingestFeed(db, analyst, { name: "one", records: [record] }, options);
+
+  it("asks a person when a leak turns critical after policy already ran it", async () => {
+    await setAutoContain(db, approver, true);
+    await send(vpnLeak(20, "1"));
+    const [before] = (await listIncidents(db, {})).rows;
+    expect(before).toMatchObject({ severity: "high", status: "open" });
+    await send(vpnLeak(0.01, "2"));
+    expect((await listIncidents(db, {})).rows[0].severity).toBe("critical");
+
+    const failed = (await actionsOf(before.id)).find((action) => action.status === "failed")!;
+    expect(await retryContainment(db, analyst, before.id, failed.id)).toBe("needs_approval");
+    expect((await actionsOf(before.id)).find((action) => action.id === failed.id)).toMatchObject({
+      status: "pending_approval", requestedBy: analyst.id, approvedBy: null, attempts: 1,
+    });
+    expect((await getIncident(db, before.id))?.incident.status).not.toBe("contained");
+    expect(await approveContainment(db, approver, before.id)).toEqual({ succeeded: 1, failed: 0 });
+    expect((await getIncident(db, before.id))?.incident.status).toBe("contained");
+  });
+
+  it("counts an approver's own retry as the approval", async () => {
+    await setAutoContain(db, approver, true);
+    await send(vpnLeak(20, "1"));
+    await send(vpnLeak(0.01, "2"));
+    const [incident] = (await listIncidents(db, {})).rows;
+    const failed = (await actionsOf(incident.id)).find((action) => action.status === "failed")!;
+    expect(await retryContainment(db, approver, incident.id, failed.id)).toBe("succeeded");
+    expect((await actionsOf(incident.id)).find((action) => action.id === failed.id)?.approvedBy).toBe(approver.id);
+  });
+
+  it("does not run automatically on a leak someone has dismissed", async () => {
+    await send(vpnLeak(20, "1"));
+    const [incident] = (await listIncidents(db, {})).rows;
+    await triageIncident(db, analyst, incident.id, "dismissed", "Old test account");
+    await setAutoContain(db, approver, true);
+    await runAutomatically(db, [incident.id]);
+    expect((await actionsOf(incident.id)).every((action) => action.status === "recommended")).toBe(true);
+  });
+
+  it("refuses to let the requester approve, whatever role they hold", async () => {
+    await send(vpnLeak(1, "1"));
+    const [incident] = (await listIncidents(db, {})).rows;
+    await requestContainment(db, analyst, incident.id);
+    await expect(approveContainment(db, { id: analyst.id, role: "approver" }, incident.id)).rejects.toThrow("requested yourself");
+  });
+
+  it("only takes over a running action once its worker is long gone", async () => {
+    await send(vpnLeak(1, "1"));
+    const [incident] = (await listIncidents(db, {})).rows;
+    await requestContainment(db, analyst, incident.id);
+    const [action] = await actionsOf(incident.id);
+    const running = (updatedAt: Date) =>
+      db.update(containmentActions).set({ status: "executing", approvedBy: approver.id, attempts: 1, updatedAt }).where(eq(containmentActions.id, action.id));
+    await running(new Date());
+    await expect(retryContainment(db, analyst, incident.id, action.id)).rejects.toThrow("still running");
+    await running(new Date(Date.now() - 61_000));
+    expect(await retryContainment(db, analyst, incident.id, action.id)).toBe("succeeded");
+  });
+
+  it("ignores a connector answer that arrives after the action has moved on", async () => {
+    await send(vpnLeak(1, "1"));
+    const [incident] = (await listIncidents(db, {})).rows;
+    await requestContainment(db, analyst, incident.id);
+    const [action] = await actionsOf(incident.id);
+    const slow = vi.spyOn(connectors, action.type).mockImplementation(async () => {
+      await db.update(containmentActions).set({ status: "pending_approval", approvedBy: null }).where(eq(containmentActions.id, action.id));
+      return { ok: true, message: "late" };
+    });
+    await approveContainment(db, approver, incident.id, [action.id]);
+    slow.mockRestore();
+    expect((await actionsOf(incident.id))[0]).toMatchObject({ status: "pending_approval", result: null });
+  });
+
+  it("survives resets racing approvals", async () => {
+    for (let round = 0; round < 5; round++) {
+      await send(vpnLeak(1, "1"));
+      const [incident] = (await listIncidents(db, {})).rows;
+      await requestContainment(db, analyst, incident.id);
+      const [approval, reset] = await Promise.allSettled([approveContainment(db, approver, incident.id), resetDemo(db, approver)]);
+      expect(reset.status).toBe("fulfilled");
+      if (approval.status === "rejected") expect(approval.reason).toBeInstanceOf(UserError);
+    }
   });
 });
 

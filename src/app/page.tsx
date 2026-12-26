@@ -30,10 +30,10 @@ export default async function DashboardPage() {
               : "."}
           </p>
         )}
-        <h1 className="mx-auto max-w-[19ch]">
+        <h1 id="headline" tabIndex={-1} className="mx-auto max-w-[19ch] scroll-mt-28 outline-none">
           {top ? (
             <>
-              {clockReading(top.score)}. <span className="block text-muted">{leakHeadline(top.privilege, top.credentialType)}.</span>
+              Danger level: {clockReading(top.score).replace("Midnight", "midnight").replace(" ", "\u00a0")}. <span className="block text-muted">{leakHeadline(top.privilege, top.credentialType)}.</span>
             </>
           ) : empty ? "Know when your company’s passwords leak." : "All clear."}
         </h1>
@@ -50,7 +50,7 @@ export default async function DashboardPage() {
         </p>
         <div className="mt-7 flex flex-wrap items-center justify-center gap-x-4 gap-y-3">
           {top && <Link href={`/incidents/${top.id}`} className="btn btn-primary">Fix the worst leak</Link>}
-          <ActionForm action={simulate} label="Simulate breach" busy="Checking 500 records" variant={empty ? "primary" : "plain"} />
+          <ActionForm action={simulate} label="Simulate breach" busy="Checking 500 records" variant={empty ? "primary" : "plain"} focusOnSuccess="headline" />
           {!empty && <ActionForm action={reset} label="Reset demo" busy="Resetting" variant="quiet" confirm="Reset the demo? This clears every record, incident and audit entry for everyone using this site." />}
         </div>
         {empty && <p className="mt-4 text-[0.9375rem] text-muted">Try it on Acme, a made-up company, with 500 fake leaked records.</p>}
@@ -61,7 +61,7 @@ export default async function DashboardPage() {
         <p className="mt-5 text-[0.9375rem] text-muted">Closer to midnight means more dangerous, not less time.</p>
       </section>
 
-      {empty && <LandingStory action={<ActionForm action={simulate} label="Simulate breach" busy="Checking 500 records" variant="primary" />} />}
+      {empty && <LandingStory action={<ActionForm action={simulate} label="Simulate breach" busy="Checking 500 records" variant="primary" focusOnSuccess="headline" />} />}
 
       {!empty && (
         <div className="mt-16 grid gap-5 lg:grid-cols-2">
@@ -70,14 +70,14 @@ export default async function DashboardPage() {
               {formatNumber(data.rawTotal)} leaked records. <span className="text-signal">{formatNumber(data.incidentTotal)} that matter.</span>
             </h2>
             <p className="mx-auto mt-4 mb-10 max-w-[54ch] text-center text-muted">
-              {data.noiseReduction?.toFixed(1)}% noise reduction. Each dot is one record, in the order it arrived{data.stream.length < data.rawTotal && ` (first ${formatNumber(data.stream.length)} shown)`}. The shapes are leaks of your own accounts. Choose one to open it.
+              {data.noiseReduction?.toFixed(1)}% noise reduction. Each mark is one record, in the order it arrived{data.stream.length < data.rawTotal && ` (first ${formatNumber(data.stream.length)} shown)`}. The shapes are leaks of your own accounts. Choose one to open it. Hollow ones are dealt with.
             </p>
             <RecordField marks={data.stream} />
             <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-6 lg:grid-cols-4">
               <Fact count={data.incidentTotal} text="leaks of your accounts" />
-              <Fact count={data.matched - data.incidentTotal} text="repeats, merged" />
-              <Fact count={data.valid - data.matched} text="other companies, ignored" />
-              <Fact count={data.rawTotal - data.valid} text="unreadable, skipped" />
+              <Fact count={data.matched - data.incidentTotal} mark="M7 2v10" text="repeats, merged" />
+              <Fact count={data.valid - data.matched} mark="M7 7h0" text="other companies, ignored" />
+              <Fact count={data.rawTotal - data.valid} mark="M3 3l8 8m0 -8l-8 8" text="unreadable, skipped" />
             </dl>
           </section>
 
@@ -102,10 +102,14 @@ export default async function DashboardPage() {
   );
 }
 
-function Fact({ count, text }: { count: number; text: string }) {
+/** "mark" is the small sign this kind of record has in the field above. */
+function Fact({ count, text, mark }: { count: number; text: string; mark?: string }) {
   return (
     <div className="flex flex-col-reverse justify-end border-t border-line pt-4">
-      <dt className="text-[0.9375rem] text-muted">{text}</dt>
+      <dt className="text-[0.9375rem] text-muted">
+        {mark && <svg width="14" height="14" viewBox="0 0 14 14" className="mr-1.5 inline align-[-0.1em] stroke-muted" strokeWidth={mark.endsWith("h0") ? 5 : 2} strokeLinecap="round" fill="none" aria-hidden><path d={mark} /></svg>}
+        {text}
+      </dt>
       <dd className="text-3xl font-bold tracking-tight">{formatNumber(count)}</dd>
     </div>
   );

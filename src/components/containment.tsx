@@ -26,6 +26,8 @@ interface Props {
   stillWorks: boolean;
 }
 
+const everyOne = (count: number) => (count === 2 ? "both" : `all ${count}`);
+
 export function Containment({ incident, actions, role, autoContain, stillWorks }: Props) {
   const active = ACTIVE_STATUSES.includes(incident.status);
   const recommended = actions.filter((action) => action.status === "recommended").length;
@@ -36,22 +38,24 @@ export function Containment({ incident, actions, role, autoContain, stillWorks }
   const canApprove = can(role, "containment.approve");
 
   return (
-    <section aria-labelledby="containment" className="tile order-2">
-      <h2 id="containment">{incident.status === "contained" ? "Locked down" : "Lock it down"}</h2>
+    <section aria-labelledby="containment" className="tile order-1">
+      <h2 id="containment">{incident.status === "contained" ? "Locked down" : active ? "Lock it down" : "No action needed"}</h2>
       <p className="mt-1.5 text-muted">
         {incident.status === "contained"
           ? "Every containment step is done, so this leak no longer pulls the clock towards midnight."
-          : needsApproval
-            ? "An analyst asks, an approver says yes."
-            : "Policy lets this severity run without approval."}{" "}
-        Simulated: no real system is touched.
+          : !active
+            ? "This leak was dismissed. Reopen it to use these steps."
+            : needsApproval
+              ? "An analyst asks, an approver says yes."
+              : "Policy lets this severity run without approval."}{" "}
+        {active || incident.status === "contained" ? "Simulated: no real system is touched." : ""}
       </p>
 
       {incident.status === "contained" && <Link href="/" className="btn btn-primary mt-4 w-full">See where the clock is now</Link>}
       {active && (
         <div className="mt-5 space-y-3">
           {waiting > 0 && canApprove && (
-            <ActionForm action={approveActions} fields={{ incidentId: incident.id }} label={waiting === 1 ? "Approve and run" : `Approve and run all ${waiting}`} busy="Running containment" variant="primary" buttonClassName="w-full" />
+            <ActionForm action={approveActions} fields={{ incidentId: incident.id }} label={waiting === 1 ? "Approve and run" : `Approve and run ${everyOne(waiting)}`} busy="Running containment" variant="primary" buttonClassName="w-full" />
           )}
           {waiting > 0 && !canApprove && (
             <Handover to="approver" text="Sent. A second person now has to say yes. In this demo, you can play them too." />
@@ -60,7 +64,7 @@ export function Containment({ incident, actions, role, autoContain, stillWorks }
             <ActionForm action={retryAction} fields={{ incidentId: incident.id, actionId: retriable[0].id }} label="Retry the failed step" busy="Retrying" describe={ACTION_LABEL[retriable[0].type]} variant={waiting > 0 ? "plain" : "primary"} buttonClassName="w-full" />
           )}
           {recommended > 0 && canRequest && (
-            <ActionForm action={requestActions} fields={{ incidentId: incident.id }} label={needsApproval ? `Request approval for ${recommended === 1 ? "this action" : `all ${recommended}`}` : `Run ${recommended === 1 ? "this action" : `all ${recommended}`}`} busy="Sending" variant={waiting + retriable.length > 0 ? "plain" : "primary"} buttonClassName="w-full" />
+            <ActionForm action={requestActions} fields={{ incidentId: incident.id }} label={needsApproval ? `Request approval for ${recommended === 1 ? "this action" : everyOne(recommended)}` : `Run ${recommended === 1 ? "this action" : everyOne(recommended)}`} busy="Sending" variant={waiting + retriable.length > 0 ? "plain" : "primary"} buttonClassName="w-full" />
           )}
           {recommended > 0 && !canRequest && waiting + retriable.length === 0 && (
             <Handover to="analyst" text="An analyst has to ask first, so nobody approves their own request." />
@@ -73,7 +77,7 @@ export function Containment({ incident, actions, role, autoContain, stillWorks }
           <li key={action.id} className="py-3.5">
             <div className="flex items-baseline justify-between gap-3">
               <span className="font-bold whitespace-nowrap">{ACTION_LABEL[action.type]}</span>
-              <StatusText status={action.status} />
+              {(active || action.status !== "recommended") && <StatusText status={action.status} />}
             </div>
             {!action.result && (
               <div className="flex items-center justify-between gap-3">

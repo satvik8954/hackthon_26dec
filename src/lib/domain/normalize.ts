@@ -31,14 +31,30 @@ export function normalizeIdentifier(raw: string): string {
   return `${base}@${normalizeDomain(clean.slice(at + 1))}`;
 }
 
-/** Reduces a URL or host to a bare hostname, so "https://VPN.acme.example/login" becomes "vpn.acme.example". */
+const HOST = /^[\p{L}\p{M}\p{N}_-]+(\.[\p{L}\p{M}\p{N}_-]+)*$/u;
+
+/**
+ * Leaked lists often glue the password on, as in "mira@acme.example:password".
+ * Nothing after a separator may be kept as part of the name, so such values are refused.
+ */
+export function isCleanIdentifier(identifier: string): boolean {
+  const at = identifier.lastIndexOf("@");
+  if (at === -1) return /^[a-z0-9-]+:[a-z0-9._/-]+$/.test(identifier);
+  return /^[^\s:;|,/\\@]+$/.test(identifier.slice(0, at)) && HOST.test(identifier.slice(at + 1));
+}
+
+/**
+ * Reduces a URL or host to a bare hostname, so "https://VPN.acme.example/login" becomes "vpn.acme.example".
+ * A URL can carry "user:password@", so that part is cut and anything that is not a plain hostname is dropped.
+ */
 export function normalizeServiceHost(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const host = normalizeDomain(raw)
     .replace(/^[a-z][a-z0-9+.-]*:\/\//, "")
     .replace(/[/?#].*$/, "")
+    .replace(/^.*@/, "")
     .replace(/:\d+$/, "");
-  return host || null;
+  return HOST.test(host) ? host : null;
 }
 
 export function domainOf(identifier: string): string | null {

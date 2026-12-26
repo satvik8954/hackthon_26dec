@@ -27,7 +27,7 @@ export interface ActionResult {
   message: string;
 }
 
-const id = z.coerce.number().int().positive();
+const id = z.coerce.number().int().positive().max(2_147_483_647); // the largest Postgres integer
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 async function perform(work: (db: Database, actor: Actor) => Promise<ActionResult | string>): Promise<ActionResult> {
@@ -112,6 +112,7 @@ export async function rejectAction(form: FormData): Promise<ActionResult> {
 export async function retryAction(form: FormData): Promise<ActionResult> {
   return perform(async (db, actor) => {
     const outcome = await retryContainment(db, actor, id.parse(form.get("incidentId")), id.parse(form.get("actionId")));
+    if (outcome === "needs_approval") return "This leak now needs an approver, so the action was sent for approval.";
     return outcome === "succeeded" ? "Retry succeeded." : { ok: false, message: "The retry failed too. You can try again." };
   });
 }

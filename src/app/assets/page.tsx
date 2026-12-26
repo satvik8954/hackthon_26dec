@@ -25,7 +25,7 @@ export default async function AssetsPage() {
 
       <section aria-labelledby="add" className="tile mt-10">
         <h2 id="add">Watch something new</h2>
-        <ActionForm action={createAsset} label="Add to watchlist" busy="Adding" variant="primary" className="mt-5 grid items-end gap-4 md:grid-cols-[13rem_1fr_auto]">
+        <ActionForm action={createAsset} label="Add to watchlist" busy="Adding" variant="primary" errorInline className="mt-5 grid items-end gap-4 md:grid-cols-[13rem_1fr_auto]">
           <label className="block">
             <span className="mb-1.5 block text-[0.9375rem] text-muted">Type</span>
             <select name="kind" className="field">{ASSET_KINDS.map((kind) => <option key={kind} value={kind}>{ASSET_LABEL[kind]}</option>)}</select>

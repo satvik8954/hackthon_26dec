@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { groupEvents, type AuditEvent, type EventGroup } from "@/lib/domain/events";
-import { actorName, EVENT_LABEL, formatDate, formatTime } from "@/lib/format";
+import { actorName, EVENT_LABEL, formatDate, formatTime, readableDetail } from "@/lib/format";
 
 interface Props {
   entries: AuditEvent[];
@@ -59,13 +59,16 @@ const STEP_TEXT: Record<string, (count: number) => string> = {
   "incident.contained": () => "Locked down",
 };
 
+/** Steps where who did it matters as much as what happened. */
+const DECISIONS = new Set(["containment.requested", "containment.approved", "containment.rejected"]);
+
 function Steps({ group }: { group: EventGroup }) {
   const [newest] = group.entries;
   if (group.entries.length === 1) {
     return (
       <p className="break-words text-muted">
         <span className="text-bone">{EVENT_LABEL[newest.action] ?? newest.action}</span> by {actorName(newest.actor)}
-        {newest.detail && `. ${newest.detail}`}
+        {newest.detail && `. ${readableDetail(newest.detail)}`}
       </p>
     );
   }
@@ -77,6 +80,7 @@ function Steps({ group }: { group: EventGroup }) {
           <span key={action} className={`inline-flex items-center gap-1.5 ${bad ? "text-bone" : ""}`}>
             {bad && <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M2 2l8 8m0-8l-8 8" className="stroke-critical" strokeWidth="3" /></svg>}
             {STEP_TEXT[action]?.(count) ?? EVENT_LABEL[action] ?? action}
+            {DECISIONS.has(action) && ` by ${[...new Set(group.entries.filter((entry) => entry.action === action).map((entry) => actorName(entry.actor)))].join(" and ")}`}
           </span>
         );
       })}
@@ -93,7 +97,7 @@ function Entries({ entries }: { entries: AuditEvent[] }) {
           <li key={entry.id} className="break-words">
             <span>{EVENT_LABEL[entry.action] ?? entry.action}</span>{" "}
             {entry.incidentId ? <Link href={`/incidents/${entry.incidentId}`} className="textlink">{entry.target}</Link> : entry.target}
-            <span className="block text-sm text-muted">{formatTime(entry.at, true)} by {actorName(entry.actor)}{entry.detail && `. ${entry.detail}`}</span>
+            <span className="block text-sm text-muted">{formatTime(entry.at, true)} by {actorName(entry.actor)}{entry.detail && `. ${readableDetail(entry.detail)}`}</span>
           </li>
         ))}
       </ol>

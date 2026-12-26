@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { StreamMark } from "@/lib/services/queries";
-import { SeverityShape } from "./severity";
+import { SEVERITY_FILL, SeverityShape } from "./severity";
 
 const CELL = 24;
 
@@ -43,11 +43,13 @@ function Field({ marks, columns, className }: { marks: StreamMark[]; columns: nu
         if (mark.kind !== "incident") return null;
         const { x, y } = place(index);
         return (
-          <Link key={mark.id} href={`/incidents/${mark.id}`} aria-label={`Record ${index + 1} revealed ${mark.identifier}, ${mark.severity}`} className="group">
+          <Link key={mark.id} href={`/incidents/${mark.id}`} aria-label={`Record ${index + 1} revealed ${mark.identifier}, ${mark.severity}${mark.closed ? ", dealt with" : ""}`} className="group">
             <g transform={`translate(${x} ${y})`}>
               <title>{`Record ${index + 1}: ${mark.identifier}`}</title>
               <circle r={16} fill="transparent" />
-              <SeverityShape severity={mark.severity} r={11} strokeWidth={3} className="stroke-tile group-hover:stroke-bone" />
+              {mark.closed
+                ? <SeverityShape severity={mark.severity} r={8} strokeWidth={3} className="group-hover:stroke-bone" style={{ fill: "none", stroke: SEVERITY_FILL[mark.severity] }} />
+                : <SeverityShape severity={mark.severity} r={11} strokeWidth={3} className="stroke-tile group-hover:stroke-bone" />}
             </g>
           </Link>
         );

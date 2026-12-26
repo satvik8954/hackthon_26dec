@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { domainMatches, matchAsset, patternMatches, serviceIdentifierMatches } from "@/lib/domain/match";
-import { normalizeIdentifier, normalizeServiceHost } from "@/lib/domain/normalize";
+import { isCleanIdentifier, normalizeIdentifier, normalizeServiceHost } from "@/lib/domain/normalize";
 import { isReservedDomain } from "@/lib/domain/reserved";
 import type { Asset } from "@/lib/domain/types";
 
@@ -33,11 +33,26 @@ describe("normalizeServiceHost", () => {
   it.each([
     ["https://VPN.acme.example/login?x=1", "vpn.acme.example"],
     ["vpn.acme.example:8443", "vpn.acme.example"],
+    ["https://sam:hunter2-fake@vpn.acme.example/login", "vpn.acme.example"],
+    ["https://sam:p@ss-fake@vpn.acme.example:8443", "vpn.acme.example"],
+    ["https://sam:pa/ss-fake@vpn.acme.example", null],
+    ["vpn.acme.example:hunter2-fake", null],
     ["", null],
     [null, null],
   ])("turns %j into %j", (raw, expected) => {
     expect(normalizeServiceHost(raw)).toBe(expected);
   });
+});
+
+describe("isCleanIdentifier", () => {
+  it.each(["mira@acme.example", "o'neil_1+@acme.example", "github:acme-org/ci-runner"])("accepts %s", (value) => {
+    expect(isCleanIdentifier(value)).toBe(true);
+  });
+
+  it.each(["mira@acme.example:hunter2", "mira:hunter2@acme.example", "mira|x@acme.example", "github:acme-org/ci:hunter2"])(
+    "refuses %s, which has a password attached",
+    (value) => expect(isCleanIdentifier(value)).toBe(false),
+  );
 });
 
 describe("domain matching", () => {

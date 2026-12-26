@@ -66,9 +66,13 @@ async function ingestInTransaction(
     ...options,
   };
 
-  const processed = feed.records
-    .map((record) => processRecord(record, context))
-    .filter((record): record is ProcessedExposure => record !== null);
+  // A feed can list the same record twice. The first copy wins, as it would across two feeds.
+  const unique = new Map<string, ProcessedExposure>();
+  for (const input of feed.records) {
+    const record = processRecord(input, context);
+    if (record && !unique.has(recordKey(record))) unique.set(recordKey(record), record);
+  }
+  const processed = [...unique.values()];
 
   const newIds = await storeRawExposures(tx, processed, options.now);
   const fresh = processed.filter((record) => newIds.has(recordKey(record)));
