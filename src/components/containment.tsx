@@ -22,9 +22,11 @@ interface Props {
   actions: Action[];
   role: Role;
   autoContain: boolean;
+  /** False when the credential was already changed after the leak. */
+  stillWorks: boolean;
 }
 
-export function Containment({ incident, actions, role, autoContain }: Props) {
+export function Containment({ incident, actions, role, autoContain, stillWorks }: Props) {
   const active = ACTIVE_STATUSES.includes(incident.status);
   const recommended = actions.filter((action) => action.status === "recommended").length;
   const waiting = actions.filter((action) => action.status === "pending_approval").length;
@@ -51,7 +53,7 @@ export function Containment({ incident, actions, role, autoContain }: Props) {
               <span className="font-semibold">{ACTION_LABEL[action.type]}</span>
               <StatusText status={action.status} />
             </div>
-            {!action.result && <p className="mt-1 text-sm text-muted">{ACTION_HELP[action.type]}</p>}
+            {!action.result && <p className="mt-1 text-sm text-muted">{action.type === "rotate_credential" && !stillWorks ? "Already changed after the leak. Doing it again is a precaution" : ACTION_HELP[action.type]}</p>}
             {action.result && <p className="mt-1 text-sm text-muted">{action.result}</p>}
             {action.requestedBy && (
               <p className="mt-1 text-sm text-muted">

@@ -12,7 +12,7 @@ import { SeverityGlyph, SeverityTag } from "@/components/severity";
 import { SourceTimeline } from "@/components/source-timeline";
 import { getDb } from "@/lib/db/client";
 import { can } from "@/lib/domain/containment";
-import { dangerSummary, leakHeadline } from "@/lib/domain/explain";
+import { dangerSummary, leakHeadline, stillWorks } from "@/lib/domain/explain";
 import { SEVERITY_FLOOR, type ScoreFactor } from "@/lib/domain/score";
 import { ACTIVE_STATUSES, CRITICALITIES, SEVERITIES } from "@/lib/domain/types";
 import { CREDENTIAL_LABEL, formatDate, SEVERITY_LABEL, STATUS_LABEL } from "@/lib/format";
@@ -44,6 +44,7 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
             {active && `${leakHeadline(identity?.privilege ?? null, incident.credentialType)}. `}
             {dangerSummary({ status: incident.status, credentialType: incident.credentialType, factors: incident.scoreBreakdown, reachable: identity ? ranked.map(({ name }) => name) : null })}
           </p>
+          {incident.status === "contained" && <p className="mt-2 text-muted">Everything below shows how it looked when it leaked.</p>}
           <p className="mt-2 text-muted">
             {CREDENTIAL_LABEL[incident.credentialType]} for {service?.name ?? incident.serviceHost ?? "an unknown service"}, found in {evidence.length} {evidence.length === 1 ? "record" : "records"} from {incident.sourceCount} {incident.sourceCount === 1 ? "source" : "sources"}
           </p>
@@ -107,7 +108,7 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
         </div>
 
         <div className="contents space-y-12 lg:block">
-        <Containment incident={incident} actions={actions} role={actor.role} autoContain={autoContain} />
+        <Containment incident={incident} actions={actions} role={actor.role} autoContain={autoContain} stillWorks={stillWorks(incident.scoreBreakdown)} />
 
         <section aria-labelledby="history" className="order-4">
           <h2 id="history" className="text-2xl font-bold">History</h2>

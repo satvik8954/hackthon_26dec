@@ -20,6 +20,17 @@ export default async function DashboardPage() {
     <>
       <section className="relative -mt-6 grid lg:mx-[calc(50%-50vw)] lg:min-h-[min(47.5rem,50vw)] lg:px-[max(2rem,calc(50vw-38rem))]">
         <div className="relative z-10 pt-8 lg:w-[46%] lg:self-center lg:py-10">
+          {data.lastLockedDown && (
+            <p className="mb-6 flex max-w-[44ch] gap-3 text-lg">
+              <svg width="26" height="26" viewBox="0 0 26 26" fill="none" strokeWidth="4" className="mt-0.5 shrink-0 stroke-ok" aria-hidden><path d="M4 14l6 6L22 6" /></svg>
+              <span>
+                <Link href={`/incidents/${data.lastLockedDown.id}`} className="textlink font-semibold">{data.lastLockedDown.identifier}</Link> is locked down
+                {top && data.lastLockedDown.score > top.score && clockReading(data.lastLockedDown.score) !== clockReading(top.score)
+                  ? `, and the clock moved back from ${clockReading(data.lastLockedDown.score).replace("Midnight", "midnight").replace(" to midnight", "")}. Next worst leak:`
+                  : "."}
+              </span>
+            </p>
+          )}
           {top ? (
             <>
               <h1 className="font-extrabold tracking-tight">
@@ -104,7 +115,7 @@ export default async function DashboardPage() {
 const STEPS = [
   { title: "Leaks come in", text: "Records from paste sites, forums and stolen password lists. Most belong to someone else." },
   { title: "LeakGuard finds yours", text: "It keeps the accounts you watch, merges repeats and scores each leak from 0 to 100." },
-  { title: "Your team locks it down", text: "An analyst asks to replace the password and sign everyone out. For critical leaks, a second person approves." },
+  { title: "Your team locks it down", text: "An analyst asks to replace the password and sign everyone out. A second person approves before anything changes." },
 ];
 
 function HowItWorks() {

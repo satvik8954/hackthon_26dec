@@ -22,7 +22,7 @@ const WAITING = sql<boolean>`exists (
 )`;
 
 export async function getDashboard(db: Database) {
-  const [outcomes, bySeverity, activeIncidents, activity, [{ total: waiting }], stream] = await Promise.all([
+  const [outcomes, bySeverity, activeIncidents, activity, [{ total: waiting }], [lastLockedDown], stream] = await Promise.all([
     db.select({ outcome: rawExposures.outcome, total: count() }).from(rawExposures).groupBy(rawExposures.outcome),
     db
       .select({ severity: incidents.severity, status: incidents.status, total: count() })
@@ -48,6 +48,13 @@ export async function getDashboard(db: Database) {
       .limit(60),
     db.select().from(auditLog).orderBy(desc(auditLog.id)).limit(80),
     db.select({ total: count() }).from(incidents).where(WAITING),
+    db
+      .select({ id: incidents.id, identifier: incidents.identifier, score: incidents.score })
+      .from(auditLog)
+      .innerJoin(incidents, eq(incidents.id, auditLog.incidentId))
+      .where(and(eq(auditLog.action, "incident.contained"), eq(incidents.status, "contained")))
+      .orderBy(desc(auditLog.id))
+      .limit(1),
     db
       .select({ outcome: rawExposures.outcome, incidentId: incidents.id, severity: incidents.severity, identifier: incidents.identifier })
       .from(rawExposures)
@@ -80,6 +87,7 @@ export async function getDashboard(db: Database) {
     activeIncidents,
     activity,
     waiting,
+    lastLockedDown: lastLockedDown ?? null,
     stream: markFirstSightings(stream),
   };
 }
