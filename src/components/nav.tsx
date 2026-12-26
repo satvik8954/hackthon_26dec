@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useTransition } from "react";
+import { useOptimistic, useTransition } from "react";
 import { switchRole } from "@/app/actions";
 import { ROLES, type Role } from "@/lib/domain/types";
 import { ROLE_LABEL } from "@/lib/format";
@@ -38,24 +38,28 @@ export function Nav() {
 
 export function RoleSwitcher({ role }: { role: Role }) {
   const [pending, start] = useTransition();
+  // The thumb slides on the click and slides back if the server refuses.
+  const [shown, show] = useOptimistic(role);
   const notify = useNotice();
   return (
     <fieldset disabled={pending} className="flex items-center gap-2 sm:gap-3">
       <legend className="sr-only">Demo sign-in: choose a role</legend>
       <span aria-hidden className="text-[0.8125rem] whitespace-nowrap max-sm:hidden"><span className="max-lg:hidden">Demo sign-in. </span>You are</span>
-      <div className="flex rounded-full bg-bone/8 p-0.5">
+      <div className="relative grid grid-cols-2 rounded-full bg-bone/8 p-0.5">
+        <span aria-hidden className="thumb absolute inset-y-0.5 left-0.5 w-[calc(50%-0.125rem)] rounded-full bg-tile shadow-[0_1px_4px_rgb(0_0_0/0.18)]" style={{ translate: `${ROLES.indexOf(shown) * 100}% 0` }} />
         {ROLES.map((option) => (
           <label
             key={option}
-            className="flex min-h-9 cursor-pointer items-center rounded-full px-3 text-[0.9375rem] has-checked:bg-tile has-checked:shadow-[0_1px_4px_rgb(0_0_0/0.18)] has-focus-visible:outline-3 has-focus-visible:outline-offset-1 has-focus-visible:outline-link sm:px-4"
+            className="relative flex min-h-9 cursor-pointer items-center justify-center rounded-full px-3 text-[0.9375rem] has-focus-visible:outline-3 has-focus-visible:outline-offset-1 has-focus-visible:outline-link sm:px-4"
           >
             <input
               type="radio"
               name="role"
               value={option}
-              checked={option === role}
+              checked={option === shown}
               onChange={() =>
                 start(async () => {
+                  show(option);
                   const form = new FormData();
                   form.set("role", option);
                   notify(await switchRole(form));

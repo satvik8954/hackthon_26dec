@@ -32,9 +32,9 @@ export default async function DashboardPage() {
         )}
         <h1 id="headline" tabIndex={-1} className="mx-auto max-w-[19ch] scroll-mt-28 outline-none">
           {top ? (
-            <>
+            <span key={top.id} className="settle block">
               Danger level: {clockReading(top.score).replace("Midnight", "midnight").replace(" ", "\u00a0")}. <span className="block text-muted">{leakHeadline(top.privilege, top.credentialType)}.</span>
-            </>
+            </span>
           ) : empty ? "Know when your company’s passwords leak." : "All clear."}
         </h1>
         <p className="mx-auto mt-5 max-w-[50ch] text-[1.1875rem] text-muted sm:text-[1.3125rem]">

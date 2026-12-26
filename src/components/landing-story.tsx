@@ -41,7 +41,7 @@ export function LandingStory({ action }: { action: ReactNode }) {
         <ol className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-[40fr_25fr_20fr_15fr] lg:gap-1.5">
           {WEIGHTS.map(({ points, title, text }, index) => (
             <li key={title}>
-              <div className={`h-3 max-lg:rounded-full ${index === 0 ? "bg-critical lg:rounded-l-full" : "bg-bone"} ${index === 3 ? "lg:rounded-r-full" : ""} max-lg:!w-[var(--share)]`} style={{ "--share": `${points * 2.5}%` } as React.CSSProperties} aria-hidden />
+              <div className={`grow h-3 max-lg:rounded-full ${index === 0 ? "bg-critical lg:rounded-l-full" : "bg-bone"} ${index === 3 ? "lg:rounded-r-full" : ""} max-lg:!w-[var(--share)]`} style={{ "--share": `${points * 2.5}%` } as React.CSSProperties} aria-hidden />
               <p className="mt-5 text-[2.5rem] leading-none font-bold tracking-tight">{points}</p>
               <h3 className="mt-3">{title}</h3>
               <p className="mt-1 max-w-[30ch] text-[0.9375rem] text-muted lg:pr-4">{text}</p>

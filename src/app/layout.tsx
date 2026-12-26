@@ -24,7 +24,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const actor = await getActor();
   const missing = missingConfiguration();
   return (
-    <html lang="en">
+    <html lang="en" data-scroll-behavior="smooth">
       <body className="flex min-h-dvh flex-col">
         <a href="#main" className="btn btn-primary sr-only z-30 focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
         <NoticeProvider>
