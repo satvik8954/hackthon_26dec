@@ -32,6 +32,8 @@ The demo sends in **500 leaked records and ends up with 12 incidents**, which is
 
 ## Try it in a minute
 
+Short on time? [Watch the 69-second demo](docs/demo.mp4).
+
 1. On the [live demo](https://hackthon-26dec.vercel.app), choose **Simulate breach**. If someone has already run it, choose **Reset demo** first.
 2. Choose **Fix the worst leak**. It opens the one critical incident: an admin's cloud key.
 3. Choose **Try the stolen cloud key** to play the thief. You get in.
@@ -43,7 +45,7 @@ Two more things to try: choose **Simulate breach** again and see that no duplica
 
 | Incidents, worst first | One incident |
 | --- | --- |
-| ![The incident list](docs/incidents.png) | ![An incident with its score, reach and lockdown steps](docs/incident.png) |
+| ![The incident list](docs/incidents.png) | ![An incident where the thief got in, next to its lockdown steps](docs/incident.png) |
 
 ## How the score works
 
