@@ -57,11 +57,11 @@ function Door({ name, open, was }: { name: string; open: boolean; was?: boolean 
   return (
     <li className="flex items-center justify-between gap-6 py-4">
       <span>
-        <span className="font-bold">{name}</span>
+        <span className="font-semibold">{name}</span>
         {was !== undefined && was !== open && <span className="block text-[0.9375rem] text-muted">{was ? "Got in" : "Refused"} on an earlier try</span>}
       </span>
-      <span className="inline-flex items-center gap-2 text-xl font-bold whitespace-nowrap">
-        <svg key={String(open)} width="22" height="22" viewBox="0 0 22 22" fill="none" strokeWidth="2.5" className={`pop ${open ? "stroke-critical" : "stroke-ok"}`} aria-hidden>
+      <span className="inline-flex items-center gap-2 text-xl font-semibold whitespace-nowrap">
+        <svg key={String(open)} width="22" height="22" viewBox="0 0 22 22" fill="none" strokeWidth="2.5" className={"stroke-bone"} aria-hidden>
           {/* An open door for "got in", a barred circle for "refused". */}
           <path d={open ? "M4 11H15M11 6.5L15.5 11L11 15.5M12 3H19V19H12" : "M5.5 16.5L16.5 5.5"} />
           {!open && <circle cx="11" cy="11" r="8" />}

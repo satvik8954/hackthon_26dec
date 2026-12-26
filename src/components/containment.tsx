@@ -46,7 +46,7 @@ export function Containment({ incident, actions, role, autoContain, stillWorks }
           : !active
             ? "This leak was dismissed. Reopen it to use these steps."
             : needsApproval
-              ? "An analyst asks, an approver says yes."
+              ? waiting > 0 ? "Next: an approver says yes or no." : retriable.length > 0 ? "Next: retry the step that failed." : "Next: an analyst asks, then an approver says yes."
               : "Policy lets this severity run without approval."}{" "}
         {active || incident.status === "contained" ? "Simulated: no real system is touched." : ""}
       </p>
@@ -67,7 +67,7 @@ export function Containment({ incident, actions, role, autoContain, stillWorks }
             <ActionForm action={requestActions} fields={{ incidentId: incident.id }} label={needsApproval ? `Request approval for ${recommended === 1 ? "this action" : everyOne(recommended)}` : `Run ${recommended === 1 ? "this action" : everyOne(recommended)}`} busy="Sending" variant={waiting + retriable.length > 0 ? "plain" : "primary"} buttonClassName="w-full" />
           )}
           {recommended > 0 && !canRequest && waiting + retriable.length === 0 && (
-            <Handover to="analyst" text="An analyst has to ask first, so nobody approves their own request." />
+            <Handover to="analyst" text="An analyst has to ask for these steps before you can approve them. That way nobody approves their own request." secondary />
           )}
         </div>
       )}
@@ -76,14 +76,14 @@ export function Containment({ incident, actions, role, autoContain, stillWorks }
         {actions.map((action) => (
           <li key={action.id} className="py-3.5">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="font-bold whitespace-nowrap">{ACTION_LABEL[action.type]}</span>
+              <span className="font-semibold whitespace-nowrap">{ACTION_LABEL[action.type]}</span>
               {(active || action.status !== "recommended") && <StatusText status={action.status} />}
             </div>
             {!action.result && (
               <div className="flex items-center justify-between gap-3">
                 <p className="mt-1 text-[0.9375rem] text-muted">{action.type === "rotate_credential" && !stillWorks ? "Already changed after the leak. Doing it again is a precaution" : ACTION_HELP[action.type]}</p>
                 {active && canRequest && action.status === "recommended" && recommended > 1 && (
-                  <ActionForm action={requestActions} fields={{ incidentId: incident.id, actionId: action.id }} label={needsApproval ? "Request this" : "Run this"} busy="Sending" variant="quiet" describe={ACTION_LABEL[action.type]} buttonClassName="!min-h-9 !px-0 !text-[0.9375rem] whitespace-nowrap" />
+                  <ActionForm action={requestActions} fields={{ incidentId: incident.id, actionId: action.id }} label={needsApproval ? "Request this" : "Run this"} busy="Sending" variant="quiet" describe={ACTION_LABEL[action.type]} buttonClassName="lg:!min-h-9 !min-h-11 !px-0 !text-[0.9375rem] whitespace-nowrap" />
                 )}
               </div>
             )}
@@ -113,11 +113,11 @@ export function Containment({ incident, actions, role, autoContain, stillWorks }
 }
 
 /** The other role's turn, with the demo switch right where the reader is looking. */
-function Handover({ to, text }: { to: Role; text: string }) {
+function Handover({ to, text, secondary = false }: { to: Role; text: string; secondary?: boolean }) {
   return (
     <>
       <p className="text-muted">{text}</p>
-      <ActionForm action={switchRole} fields={{ role: to }} label={`Continue as ${ROLE_LABEL[to]}`} busy="Switching" variant="primary" buttonClassName="w-full" />
+      <ActionForm action={switchRole} fields={{ role: to }} label={`Continue as ${ROLE_LABEL[to]}`} busy="Switching" variant={secondary ? "plain" : "primary"} buttonClassName="w-full" />
     </>
   );
 }
@@ -134,7 +134,7 @@ const TONE: Record<ActionStatus, string> = {
   pending_approval: "stroke-high",
   executing: "stroke-bone",
   succeeded: "stroke-ok",
-  failed: "stroke-critical",
+  failed: "stroke-bone",
 };
 
 function StatusText({ status }: { status: ActionStatus }) {

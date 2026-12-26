@@ -49,7 +49,7 @@ function Field({ marks, columns, className }: { marks: StreamMark[]; columns: nu
               <circle r={16} fill="transparent" />
               {mark.closed
                 ? <SeverityShape severity={mark.severity} r={8} strokeWidth={3} className="group-hover:stroke-bone" style={{ fill: "none", stroke: SEVERITY_FILL[mark.severity] }} />
-                : <SeverityShape severity={mark.severity} r={11} strokeWidth={3} className="stroke-tile group-hover:stroke-bone" />}
+                : <SeverityShape severity={mark.severity} r={11} strokeWidth={3} className="stroke-ground group-hover:stroke-bone" />}
             </g>
           </Link>
         );

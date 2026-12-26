@@ -54,16 +54,14 @@ export default async function DashboardPage() {
       {empty && <LandingStory action={<ActionForm action={simulate} label="Simulate breach" busy="Checking 500 records" variant="primary" focusOnSuccess="headline" />} />}
 
       {!empty && (
-        <div className="mt-16 grid gap-5 lg:grid-cols-2">
-          <section aria-labelledby="noise" className="tile lg:col-span-2">
-            <h2 id="noise" className="text-center !text-[clamp(2rem,4.4vw,3.5rem)] !tracking-[-0.035em]">
-              {formatNumber(data.rawTotal)} leaked records. <span className="text-signal">{formatNumber(data.incidentTotal)} that matter.</span>
-            </h2>
-            <p className="mx-auto mt-4 mb-10 max-w-[54ch] text-center text-muted">
+        <>
+          <section aria-labelledby="records" className="pt-16 sm:pt-20">
+            <h2 id="records" className="!text-[clamp(2rem,3.8vw,3.75rem)] !leading-none">{formatNumber(data.rawTotal)} leaked records. {formatNumber(data.incidentTotal)} that matter.</h2>
+            <p className="mt-5 mb-10 max-w-[60ch] text-muted">
               {data.noiseReduction?.toFixed(1)}% noise reduction. Each mark is one record, in the order it arrived{data.stream.length < data.rawTotal && ` (first ${formatNumber(data.stream.length)} shown)`}. The shapes are leaks of your own accounts. Choose one to open it. Hollow ones are dealt with.
             </p>
             <RecordField marks={data.stream} />
-            <dl className="mt-10 grid grid-cols-2 gap-x-6 gap-y-6 lg:grid-cols-4">
+            <dl className="mt-10 grid grid-cols-2 gap-x-10 gap-y-6 lg:grid-cols-4">
               <Fact count={data.incidentTotal} text="leaks of your accounts" />
               <Fact count={data.matched - data.incidentTotal} mark="M7 2v10" text="repeats, merged" />
               <Fact count={data.valid - data.matched} mark="M7 7h0" text="other companies, ignored" />
@@ -71,22 +69,24 @@ export default async function DashboardPage() {
             </dl>
           </section>
 
-          <section aria-labelledby="severity" className="tile">
-            <h2 id="severity">
-              {openLeaks === 0 ? "No open leaks" : `${openLeaks} open ${openLeaks === 1 ? "leak" : "leaks"}, ${data.openCriticals || "none"} critical`}
-            </h2>
-            <p className="mt-1.5 text-muted">Hollow shapes are dealt with.</p>
-            <ul className="mt-5 divide-y divide-line">
-              {data.severities.map((row) => <SeverityRow key={row.severity} {...row} />)}
-            </ul>
-          </section>
+          <div className="mt-20 grid gap-x-10 gap-y-10 lg:grid-cols-12">
+            <section aria-labelledby="severity" className="tile lg:col-span-6">
+              <h2 id="severity">
+                {openLeaks === 0 ? "No open leaks" : `${openLeaks} open ${openLeaks === 1 ? "leak" : "leaks"}, ${data.openCriticals || "none"} critical`}
+              </h2>
+              <p className="mt-1.5 text-muted">Hollow shapes are dealt with.</p>
+              <ul className="mt-5 divide-y divide-line border-y border-line">
+                {data.severities.map((row) => <SeverityRow key={row.severity} {...row} />)}
+              </ul>
+            </section>
 
-          <section aria-labelledby="activity" className="tile">
-            <h2 id="activity">Recent activity</h2>
-            <p className="mt-1.5"><Link href="/audit" className="textlink">See the full audit log</Link></p>
-            <EventGroups entries={data.activity} limit={3} />
-          </section>
-        </div>
+            <section aria-labelledby="activity" className="tile lg:col-span-6">
+              <h2 id="activity">Recent activity</h2>
+              <p className="mt-1.5"><Link href="/audit" className="textlink">See the full audit log</Link></p>
+              <EventGroups entries={data.activity} limit={3} />
+            </section>
+          </div>
+        </>
       )}
       <WhatsReal />
     </>
@@ -101,7 +101,7 @@ function Fact({ count, text, mark }: { count: number; text: string; mark?: strin
         {mark && <svg width="14" height="14" viewBox="0 0 14 14" className="mr-1.5 inline align-[-0.1em] stroke-muted" strokeWidth={mark.endsWith("h0") ? 5 : 2} strokeLinecap="round" fill="none" aria-hidden><path d={mark} /></svg>}
         {text}
       </dt>
-      <dd className="text-3xl font-bold tracking-tight">{formatNumber(count)}</dd>
+      <dd className="text-3xl font-semibold tracking-tight">{formatNumber(count)}</dd>
     </div>
   );
 }

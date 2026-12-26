@@ -8,7 +8,7 @@ LeakGuard searches leaked records for your accounts, works out which leaks are d
 
 Built for BrainWave Hackathon 2026, track TRK-02: Threat Intelligence & Credential Defense
 
-![LeakGuard's landing page, with a clock that shows how close the worst leak is to midnight](docs/landing.png)
+![LeakGuard's landing page, with a dial that shows how close the worst leak is to midnight](docs/landing.png)
 
 > **All data is made up.** The leaks, the company and the people are generated, and the lockdown actions are **simulated**. No real breach data is used and no real system is touched.
 
@@ -28,7 +28,7 @@ The demo sends in **500 leaked records and ends up with 12 incidents**, which is
 | Remove duplicate alerts | Keeps one incident per leaked credential, however many places it appears. The database enforces it. |
 | Support containment | Rotates the credential, ends sessions, enforces MFA and notifies the owner. Critical leaks need a second person's approval. |
 
-![The dashboard: 500 leaked records drawn as dots, with the 12 that matter as coloured shapes](docs/dashboard.png)
+![The dashboard: 500 leaked records drawn as dots, with the 12 that matter as shapes](docs/dashboard.png)
 
 ## Try it in a minute
 
@@ -39,7 +39,7 @@ Short on time? [Watch the 69-second demo](docs/demo.mp4).
 3. Choose **Try the stolen cloud key** to play the thief. You get in.
 4. As the Analyst, choose **Request approval for all 4**. Then choose **Continue as Approver** and **Approve and run all 4**.
 5. Choose **Try again as the thief**. This time you are refused.
-6. Return to the dashboard. The clock has moved back from midnight, and the **Audit log** shows who did what.
+6. Return to the dashboard. The hand has moved back from midnight, and the **Audit log** shows who did what.
 
 Two more things to try: choose **Simulate breach** again and see that no duplicates appear, or lock down `nadia.okafor@acme.example`, where one step fails the first time on purpose. Play the thief before the retry: the password is refused, but a session that was already open still gets in.
 
@@ -62,7 +62,7 @@ Four questions add up to 100.
 
 For example, the admin's cloud key scores 40 + 25 + 20 + 15 = **100**: it is an admin account, on cloud production, leaked this week, with MFA off.
 
-The clock on the dashboard shows the worst open score. Its last quarter hour is the 0 to 100 scale, so midnight means 100. It measures danger, not time left.
+The hand on the dashboard's dial shows the worst open score. Nine o'clock is 0 and midnight is 100, and the slice behind the hand turns red at 80. It measures danger, not time left.
 
 If an account isn't in the directory, LeakGuard scores it as standard privilege but assumes the credential still works. An unknown service scores as low. The incident says so in both cases.
 

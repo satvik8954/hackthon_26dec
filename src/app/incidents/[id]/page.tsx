@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { z } from "zod";
 import { changeStatus } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
+import { Dial } from "@/components/dial";
 import { BlastRadius } from "@/components/blast-radius";
 import { EventGroups } from "@/components/event-groups";
 import { Containment } from "@/components/containment";
@@ -39,27 +40,29 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
   return (
     <>
       <Link href="/incidents" className="textlink inline-flex min-h-11 items-center">Incidents</Link>
-      <header className="mt-2">
-        <div className="min-w-0">
-          <h1 className="!text-[clamp(1.875rem,4.4vw,3.25rem)] break-words"><Identifier value={incident.identifier} /></h1>
-          <p className="mt-3 max-w-[54ch] text-[1.1875rem] sm:text-[1.3125rem]">
-            {active && `${leakHeadline(identity?.privilege ?? null, incident.credentialType)}. `}
-            {dangerSummary({ status: incident.status, credentialType: incident.credentialType, factors: incident.scoreBreakdown, replaced: actions.some(({ type, status }) => type === "rotate_credential" && status === "succeeded"), reachable: identity ? ranked.map(({ name }) => name) : null })}
-          </p>
-          {incident.status === "contained" && <p className="mt-2 text-muted">The score and evidence below show how it looked when it leaked.</p>}
-          <p className="mt-2 text-muted">
-            {CREDENTIAL_LABEL[incident.credentialType]} for {service?.name ?? incident.serviceHost ?? "an unknown service"}, found in {evidence.length} {evidence.length === 1 ? "record" : "records"} from {incident.sourceCount} {incident.sourceCount === 1 ? "source" : "sources"}
-          </p>
-          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
-            <SeverityTag severity={incident.severity} />
-            <span>{actions.some((action) => action.status === "pending_approval") ? "Needs approval" : STATUS_LABEL[incident.status]}</span>
-          </div>
-        </div>
-      </header>
+      {/* On small screens both columns dissolve, so the lockdown follows the summary. */}
+      <div className="mt-2 grid items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_23.5rem]">
+        <div className="contents lg:block lg:space-y-10">
+          <header>
+            <h1 className="!text-[clamp(1.875rem,4vw,3.5rem)] break-words"><Identifier value={incident.identifier} /></h1>
+            <p className="mt-5 max-w-[54ch] text-[1.1875rem]">
+              {active && `${leakHeadline(identity?.privilege ?? null, incident.credentialType)}. `}
+              {dangerSummary({ status: incident.status, credentialType: incident.credentialType, factors: incident.scoreBreakdown, replaced: actions.some(({ type, status }) => type === "rotate_credential" && status === "succeeded"), reachable: identity ? ranked.map(({ name }) => name) : null })}
+            </p>
+            {incident.status === "contained" && <p className="mt-2 text-muted">The score and evidence below show how it looked when it leaked.</p>}
+            <p className="mt-2 max-w-[60ch] text-[1rem] text-muted">
+              {CREDENTIAL_LABEL[incident.credentialType]} for {service?.name ?? incident.serviceHost ?? "an unknown service"}, found in {evidence.length} {evidence.length === 1 ? "record" : "records"} from {incident.sourceCount} {incident.sourceCount === 1 ? "source" : "sources"}
+            </p>
+          </header>
 
-      {/* On small screens both columns dissolve so containment comes first, then the score. */}
-      <div className="mt-10 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_23.5rem]">
-        <div className="contents lg:block lg:space-y-5">
+          <div className="order-2 grid grid-cols-[auto_minmax(0,1fr)] items-end gap-x-[clamp(1rem,4vw,4rem)] overflow-hidden max-lg:-mb-10 lg:!mb-0">
+            <div className="pb-6">
+              <p className="-ml-[0.04em] text-[clamp(5rem,13vw,12rem)] leading-[0.8] font-[550] tracking-[-0.05em] [font-stretch:115%] tabular-nums">{incident.score}</p>
+              <p className="mt-6 flex flex-wrap items-center gap-x-5 text-[1rem]"><SeverityTag severity={incident.severity} /> <span>{actions.some((action) => action.status === "pending_approval") ? "Needs approval" : STATUS_LABEL[incident.status]}</span></p>
+            </div>
+            <Dial score={incident.score} still className="block w-full max-w-[24rem] justify-self-end" />
+          </div>
+
           <ThiefTest
             incidentId={incident.id}
             credentialType={incident.credentialType}
@@ -99,13 +102,17 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
             <h3 className="mt-10">Where and when it was seen</h3>
             <SourceTimeline evidence={evidence} />
           </section>
+        <section aria-labelledby="history" className="tile order-4">
+          <h2 id="history">History</h2>
+          <EventGroups entries={history} hideTitle />
+        </section>
         </div>
 
-        <div className="contents lg:block lg:space-y-5">
+        <div className="contents lg:sticky lg:top-20 lg:-mx-1.5 lg:block lg:max-h-[calc(100svh-6rem)] lg:overflow-y-auto lg:px-1.5">
         <Containment incident={incident} actions={actions} role={actor.role} autoContain={autoContain} stillWorks={stillWorks(incident.scoreBreakdown)} />
 
         {incident.status !== "contained" && (
-          <section aria-label="Other choices" className="order-1 flex flex-wrap gap-2 px-2">
+          <section aria-label="Other choices" className="order-1 flex flex-wrap gap-x-7 gap-y-2">
             {incident.status === "open" && <ActionForm action={changeStatus} fields={{ incidentId: incident.id, status: "investigating" }} label="Mark as investigating" busy="Saving" variant="quiet" />}
             {active && canDismiss && (
               <details className="open:w-full">
@@ -122,10 +129,6 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
           </section>
         )}
 
-        <section aria-labelledby="history" className="tile order-4">
-          <h2 id="history">History</h2>
-          <EventGroups entries={history} hideTitle />
-        </section>
         </div>
       </div>
     </>
@@ -140,14 +143,12 @@ function ScoreBreakdown({ score, factors }: { score: number; factors: ScoreFacto
       <p className="mt-1.5 text-muted">
         {SEVERITY_LABEL[severity]} {severity === "low" ? `is anything under ${SEVERITY_FLOOR.medium}` : `starts at ${SEVERITY_FLOOR[severity]}`}. Four things add up to the score.
       </p>
-      <ul className="mt-5 divide-y divide-line">
+      <ul className="mt-5 divide-y divide-line border-y border-line">
         {factors.map((factor) => (
-          <li key={factor.key} className="grid grid-cols-[1fr_auto] items-center gap-x-6 py-4">
-            <div>
-              <p className="font-bold">{factor.label}</p>
-              <p className="text-[0.9375rem] text-muted">{factor.reason}</p>
-            </div>
-            <p className="text-right tabular-nums"><span className="text-2xl font-bold tracking-tight">{factor.points}</span> <span className="text-[0.9375rem] text-muted">of {factor.max}</span></p>
+          <li key={factor.key} className="grid grid-cols-[1fr_auto] items-baseline gap-x-6 py-3.5 sm:grid-cols-[11rem_1fr_auto]">
+            <p className="font-semibold">{factor.label}</p>
+            <p className="text-[1rem] text-muted max-sm:row-start-2">{factor.reason}</p>
+            <p className="text-right tabular-nums"><span className="text-[1.375rem] font-semibold tracking-tight">{factor.points}</span> <span className="text-[0.9375rem] text-muted">of {factor.max}</span></p>
           </li>
         ))}
       </ul>

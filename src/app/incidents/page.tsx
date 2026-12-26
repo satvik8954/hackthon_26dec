@@ -34,7 +34,7 @@ export default async function IncidentsPage({ searchParams }: PageProps<"/incide
   return (
     <>
       <h1>Incidents</h1>
-      <p className="mt-3 mb-8 text-[1.1875rem] text-muted">Each row is one leaked password or key. Open ones come first, most dangerous at the top.</p>
+      <p className="mt-5 mb-10 max-w-[60ch] text-muted">Each row is one leaked password or key. Open ones come first, most dangerous at the top.</p>
       <IncidentFilters key={JSON.stringify(values)} values={values} services={serviceOptions} />
 
       {total === 0 ? (
@@ -48,34 +48,32 @@ export default async function IncidentsPage({ searchParams }: PageProps<"/incide
       ) : (
         <>
           <p className="mt-6 text-[0.9375rem] text-muted" role="status">Showing {rows.length} of {total}</p>
-          <div className="tile mt-4 !px-0 !py-2">
-            <table className="block w-full text-left lg:table">
-              <thead className="sr-only lg:not-sr-only lg:table-header-group">
-                <tr className="text-[0.8125rem] text-muted">
-                  {["Score", "Account", "Severity", "Service", "Credential", "Last seen", "Status"].map((name) => <th key={name} scope="col" className="py-3 pr-5 font-normal first:pl-8 last:pr-8">{name}</th>)}
+          <table className="mt-3 block w-full border-b border-line text-left lg:table">
+            <thead className="sr-only lg:not-sr-only lg:table-header-group">
+              <tr className="text-[0.875rem] text-muted">
+                {["Account", "Severity", "Service", "Credential", "Last seen", "Status", "Score"].map((name) => <th key={name} scope="col" className="border-b border-bone py-2.5 pr-6 font-normal last:pr-0 last:text-right">{name}</th>)}
+              </tr>
+            </thead>
+            <tbody className="block lg:table-row-group">
+              {rows.map((row) => (
+                <tr key={row.id} className="relative grid grid-cols-[1fr_auto] gap-x-5 border-line py-3.5 text-[1rem] not-first:border-t hover:bg-raised/60 lg:table-row [&>td]:lg:py-3 [&>td]:lg:pr-6 [&>td]:lg:align-top [&>td:last-child]:lg:pr-0">
+                  <td className="min-w-0">
+                    <Link href={`/incidents/${row.id}`} className="font-semibold break-words after:absolute after:inset-0"><Identifier value={row.identifier} /></Link>
+                    <span className="block text-[0.9375rem] text-muted">{row.role ?? "Not in the directory"}</span>
+                  </td>
+                  <td className="max-lg:col-start-1 max-lg:mt-1.5"><SeverityTag severity={row.severity} /></td>
+                  <td className="max-lg:hidden">{row.serviceName ?? row.serviceHost ?? "Unknown"}</td>
+                  <td className="max-lg:hidden">{CREDENTIAL_LABEL[row.credentialType]}</td>
+                  <td className="whitespace-nowrap max-lg:hidden">{formatDate(row.lastSeen)}</td>
+                  <td className={`max-lg:col-start-1 max-lg:text-[0.9375rem] lg:whitespace-nowrap ${["contained", "dismissed"].includes(row.status) ? "text-muted" : ""}`}>
+                    <span className="text-muted lg:hidden">{row.serviceName ?? row.serviceHost ?? "Unknown"}, {CREDENTIAL_LABEL[row.credentialType].replace(/^[A-Z](?=[a-z])/, (letter) => letter.toLowerCase())}. </span>
+                    {row.waiting ? "Needs approval" : STATUS_LABEL[row.status]}
+                  </td>
+                  <td className="text-right text-[1.5rem] leading-tight font-semibold tracking-tight tabular-nums max-lg:col-start-2 max-lg:row-span-3 max-lg:row-start-1 max-lg:text-[1.75rem]">{row.score}</td>
                 </tr>
-              </thead>
-              <tbody className="block divide-y divide-line lg:table-row-group">
-                {rows.map((row) => (
-                  <tr key={row.id} className="relative grid grid-cols-[3.75rem_1fr] gap-x-3 px-5 py-4 hover:bg-raised/45 lg:table-row [&>td]:lg:py-4 [&>td]:lg:pr-5 [&>td:first-child]:lg:pl-8 [&>td:last-child]:lg:pr-8">
-                    <td className="row-span-3 text-[1.75rem] leading-tight font-bold tracking-tight tabular-nums">{row.score}</td>
-                    <td className="min-w-0">
-                      <Link href={`/incidents/${row.id}`} className="font-bold break-words after:absolute after:inset-0"><Identifier value={row.identifier} /></Link>
-                      <span className="block text-[0.9375rem] text-muted">{row.role ?? "Not in the directory"}</span>
-                    </td>
-                    <td className="max-lg:mt-2"><SeverityTag severity={row.severity} /></td>
-                    <td className="max-lg:hidden">{row.serviceName ?? row.serviceHost ?? "Unknown"}</td>
-                    <td className="max-lg:hidden">{CREDENTIAL_LABEL[row.credentialType]}</td>
-                    <td className="whitespace-nowrap max-lg:hidden">{formatDate(row.lastSeen)}</td>
-                    <td className={`lg:whitespace-nowrap max-lg:text-[0.9375rem] ${["contained", "dismissed"].includes(row.status) ? "text-muted" : ""}`}>
-                      <span className="text-muted lg:hidden">{row.serviceName ?? row.serviceHost ?? "Unknown"}, {CREDENTIAL_LABEL[row.credentialType].replace(/^[A-Z](?=[a-z])/, (letter) => letter.toLowerCase())}. </span>
-                      {row.waiting ? "Needs approval" : STATUS_LABEL[row.status]}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         </>
       )}
     </>
@@ -84,9 +82,9 @@ export default async function IncidentsPage({ searchParams }: PageProps<"/incide
 
 function Empty({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {
   return (
-    <div className="tile mt-8 text-center">
+    <div className="tile mt-10">
       <h2>{title}</h2>
-      <p className="mt-2 mb-6 text-muted">{text}</p>
+      <p className="mt-2 mb-6 max-w-[60ch] text-muted">{text}</p>
       {children}
     </div>
   );

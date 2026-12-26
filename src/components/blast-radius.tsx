@@ -17,7 +17,7 @@ export function BlastRadius({ identifier, leakedServiceId, services }: Props) {
   const middle = height / 2;
   return (
     <div className="mt-6 grid grid-cols-[clamp(2.5rem,12vw,7rem)_minmax(0,1fr)] items-center sm:grid-cols-[minmax(0,1fr)_7rem_minmax(0,1.4fr)]">
-      <p className="leading-tight font-bold break-words max-sm:col-span-2 max-sm:mb-2 sm:pr-3 sm:text-right"><Identifier value={identifier} /></p>
+      <p className="leading-tight font-semibold break-words max-sm:col-span-2 max-sm:mb-2 sm:pr-3 sm:text-right"><Identifier value={identifier} /></p>
       <svg viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" style={{ height }} className="w-full" aria-hidden>
         {sorted.map((service, index) => {
           const y = index * ROW + ROW / 2;
@@ -34,7 +34,7 @@ export function BlastRadius({ identifier, leakedServiceId, services }: Props) {
             <SeverityGlyph severity={service.criticality} size={16} />
             <span className="min-w-0 leading-tight">
               <span>{service.name}</span>
-              <span className="block text-[0.8125rem] text-muted">
+              <span className="block text-[0.875rem] text-muted">
                 Rated {service.criticality}{service.id === leakedServiceId && ", leaked here"}
               </span>
             </span>

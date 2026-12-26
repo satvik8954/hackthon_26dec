@@ -61,7 +61,7 @@ export function ActionForm({ action, fields, label, busy, variant = "plain", des
         {describe && <span className="sr-only"> {describe}</span>}
       </button>
       {/* The notice already announces this, so it isn't a live region too. */}
-      {errorInline && error && <p className="col-span-full"><span className="font-bold">Not done.</span> {error}</p>}
+      {errorInline && error && <p className="col-span-full"><span className="font-semibold">Not done.</span> {error}</p>}
     </form>
   );
 }

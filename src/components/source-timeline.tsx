@@ -24,12 +24,12 @@ export function SourceTimeline({ evidence }: { evidence: Sighting[] }) {
           <li key={source} className="grid min-h-11 py-1 max-sm:py-1.5 grid-cols-[8.5rem_1fr] items-center gap-4 sm:grid-cols-[11rem_1fr]">
             <span className="leading-tight">
               {source}
-              <span className="block text-[0.8125rem] text-muted">{items.length === 1 ? "1 sighting" : `${items.length} sightings`}</span>
+              <span className="block text-[0.875rem] text-muted">{items.length === 1 ? "1 sighting" : `${items.length} sightings`}</span>
             </span>
             <span className="relative mx-2 block h-6">
               <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
               {items.map((item) => (
-                <span key={item.id} title={`${source}, ${formatDate(item.leakedAt)}`} className="absolute top-1/2 size-3 -translate-1/2 rounded-full border-2 border-tile bg-bone hover:bg-critical" style={{ left: `${position(item.leakedAt)}%` }}>
+                <span key={item.id} title={`${source}, ${formatDate(item.leakedAt)}`} className="absolute top-1/2 size-3 -translate-1/2 rounded-full border-2 border-ground bg-bone" style={{ left: `${position(item.leakedAt)}%` }}>
                   <span className="sr-only">{formatDate(item.leakedAt)}. </span>
                 </span>
               ))}
@@ -37,7 +37,7 @@ export function SourceTimeline({ evidence }: { evidence: Sighting[] }) {
           </li>
         ))}
       </ul>
-      <div className="mt-1 ml-[9.5rem] flex justify-between text-[0.8125rem] text-muted sm:ml-48">
+      <div className="mt-1 ml-[9.5rem] flex justify-between text-[0.875rem] text-muted sm:ml-48">
         <span>{formatDate(dated[0].leakedAt)}</span>
         {end !== start && <span>{formatDate(dated[dated.length - 1].leakedAt)}</span>}
       </div>

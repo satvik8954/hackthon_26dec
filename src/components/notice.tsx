@@ -24,7 +24,7 @@ export function NoticeProvider({ children }: { children: React.ReactNode }) {
         {notice && (
           <div key={notice.key} className="pointer-events-auto flex max-w-lg items-center gap-4 rounded-[4px] bg-bone py-1.5 pr-2 pl-5 text-[1rem] text-tile">
             <p>
-              {!notice.ok && <span className="font-bold">Not done. </span>}
+              {!notice.ok && <span className="font-semibold">Not done. </span>}
               {notice.message}
             </p>
             <button type="button" onClick={() => setNotice(null)} className="min-h-11 px-3 underline underline-offset-4 focus-visible:outline-tile">

@@ -1,5 +1,5 @@
 const REALITY = [
-  { title: "Works for real", text: "Matching, merging repeats, scoring, two-person approval, retries after a failure and the audit log. All of it runs on the server against a database." },
+  { title: "Works for real", text: "Matching, merging repeats, scoring, two-person approval, retries after a failure and the audit log. All of it runs on the server against a database. Full passwords are never saved, only a masked preview and a one-way fingerprint." },
   { title: "Simulated", text: "The leaked records, the company, the sign-in and the systems being locked. No real breach data is used, and no outside system is touched." },
 ];
 

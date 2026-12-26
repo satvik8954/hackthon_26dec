@@ -47,7 +47,14 @@ function sweep(t: number): number {
 /** The reading the visitor last saw, so coming back after a lockdown shows the hand retreat. */
 let lastShown: number | null = null;
 
-export function Dial({ score, className = "" }: { score: number; className?: string }) {
+interface Props {
+  score: number;
+  className?: string;
+  /** Shows only the nine-to-twelve quarter, without the sweep. Used for a single incident. */
+  still?: boolean;
+}
+
+export function Dial({ score, className = "", still = false }: Props) {
   const id = useId();
   const root = useRef<SVGSVGElement>(null);
   const hand = useRef<SVGGElement>(null);
@@ -64,10 +71,11 @@ export function Dial({ score, className = "" }: { score: number; className?: str
   });
 
   useLayoutEffect(() => {
+    if (still) return;
     const from = lastShown ?? score;
     const stage = root.current?.closest("[data-stage]");
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (from === score || still) {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (from === score || reduced) {
       draw(score);
       return;
     }
@@ -88,10 +96,10 @@ export function Dial({ score, className = "" }: { score: number; className?: str
       cancelAnimationFrame(frame);
       stage?.removeAttribute("data-sweeping");
     };
-  }, [score]);
+  }, [score, still]);
 
   return (
-    <svg ref={root} viewBox="-500 -500 1000 1000" className={`dial ${className}`} data-critical={isCritical(score)} role="img" aria-label={score > 0 ? `Danger dial. The worst open leak scores ${score} of 100, where 100 is midnight.` : "Danger dial, at rest. There are no open leaks."}>
+    <svg ref={root} viewBox={still ? "-500 -500 640 560" : "-500 -500 1000 1000"} className={`dial ${className}`} data-critical={isCritical(score)} role="img" aria-label={still ? `This leak on the danger dial: ${score} of 100, where 100 is midnight.` : score > 0 ? `Danger dial. The worst open leak scores ${score} of 100, where 100 is midnight.` : "Danger dial, at rest. There are no open leaks."}>
       <defs>
         <clipPath id={id}><path ref={clip} d={wedgePath(score)} /></clipPath>
       </defs>

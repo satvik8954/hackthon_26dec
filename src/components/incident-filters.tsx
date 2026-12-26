@@ -23,7 +23,7 @@ export function IncidentFilters({ values, services }: Props) {
       <div className="flex items-end gap-2">
         <label className="block flex-1">
           <span className="mb-1.5 block text-[0.9375rem] text-muted">Search</span>
-          <input type="search" name="q" defaultValue={values.q} maxLength={100} placeholder="Account, role or service" className="field !bg-tile" />
+          <input type="search" name="q" defaultValue={values.q} maxLength={100} placeholder="Account, role or service" className="field" />
         </label>
         <button type="submit" className="btn btn-plain">Search</button>
       </div>
@@ -44,7 +44,7 @@ function Select({ label, name, value, options, onChange }: { label: string; name
   return (
     <label className="block">
       <span className="mb-1.5 block text-[0.9375rem] text-muted">{label}</span>
-      <select name={name} defaultValue={value} onChange={onChange} className="field !bg-tile">
+      <select name={name} defaultValue={value} onChange={onChange} className="field">
         <option value="">All</option>
         {options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
       </select>
