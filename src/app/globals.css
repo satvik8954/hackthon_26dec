@@ -272,12 +272,12 @@
 
   /* Scrolling moves these. Browsers without scroll timelines show the finished page. */
   @supports (animation-timeline: view()) {
-    main > section:not(.hero) > *, main .tile:not(.order-1) {
+    main > section:not(.hero) > :not(.draw-x, .draw-y, .records), main .tile:not(.order-1) {
       animation: rise linear backwards;
       animation-timeline: view();
       animation-range: entry 0px entry 280px;
     }
-    main .draw-x, main .draw-y, main .draw-dial, .records {
+    main .draw-x, main .draw-y, main .draw-dial, main .records {
       animation: draw-x linear both;
       animation-timeline: view();
       animation-range: entry 10% cover 46%;
