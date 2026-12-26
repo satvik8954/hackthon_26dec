@@ -1,46 +1,69 @@
 # LeakGuard
 
-**Know when your company's passwords leak.** Stolen logins are traded on the dark web long before the company finds out. LeakGuard searches those leaks for your accounts, ranks the dangerous ones and helps your security team lock them.
+**Know when your company's passwords leak.**
 
-**Live demo:** https://hackthon-26dec.vercel.app
+LeakGuard searches leaked records for your accounts, works out which leaks are dangerous, and helps your security team lock them down before someone signs in.
 
-Built for BrainWave Hackathon 2026, track TRK-02 (Threat Intelligence & Credential Defense).
+**[Open the live demo](https://hackthon-26dec.vercel.app)**
 
-![Dashboard with the clock at midnight](docs/dashboard.png)
+Built for BrainWave Hackathon 2026, track TRK-02: Threat Intelligence & Credential Defense
 
-> **Everything here is synthetic.** The feed is generated, the company is fictional, the domains are reserved (`.example`, `.test`) and every secret says it is fake. Containment uses **simulated** connectors that contact no real system.
+![LeakGuard's landing page, with a clock that shows how close the worst leak is to midnight](docs/landing.png)
+
+> **All data is made up.** The leaks, the company and the people are generated, and the lockdown actions are **simulated**. No real breach data is used and no real system is touched.
 
 ## The problem
 
-A leaked credential lets an attacker sign in before anyone notices. Checking feeds by hand is slow, and the same leak reposted across many sources produces so many alerts that people stop reading them.
+A stolen password looks like a normal sign-in, so a leak often goes unnoticed until it is used. Checking leaked records by hand is slow. The same leak also gets reposted in many places, and teams that receive hundreds of alerts stop reading them.
 
-## What it does
+## What LeakGuard does about it
 
-| Need | How LeakGuard handles it |
+The demo sends in **500 leaked records and ends up with 12 incidents**, which is 97.6% less to read. Every number on screen is calculated from the database.
+
+| The challenge asks for | What LeakGuard does |
 | --- | --- |
-| Match monitored assets | Exact domains and true subdomains, email patterns, service identifiers. `notacme.example` never matches `acme.example`. |
-| Classify severity | A 0 to 100 score from four factors, stored with its reasons. |
-| Show privilege and service context | Role, privilege, MFA state, and the blast radius: every service the account can reach. |
-| Remove duplicates | One incident per leaked credential, enforced by a unique database constraint. |
-| Support containment | Rotate, invalidate sessions, enforce MFA, notify owner. Critical incidents need a second person to approve. Dismissing a leak needs a written reason. |
+| Match monitored domains and accounts | Matches exact domains, true subdomains, email patterns and service accounts. The lookalike `notacme.example` never matches `acme.example`. |
+| Classify severity | Scores each leak from 0 to 100 and shows how the score was reached. |
+| Show privilege and service context | Shows the account's role, privilege and MFA status, and every service a thief could reach with it. |
+| Remove duplicate alerts | Keeps one incident per leaked credential, however many places it appears. The database enforces it. |
+| Support containment | Rotates the credential, ends sessions, enforces MFA and notifies the owner. Critical leaks need a second person's approval. |
 
-The demo feed turns **500 raw records into 12 incidents (97.6% less noise)**. Every number on screen is calculated from the database, and a test asserts these ones.
+![The dashboard: 500 leaked records drawn as dots, with the 12 that matter as coloured shapes](docs/dashboard.png)
 
-The dashboard borrows the Doomsday Clock. The last quarter hour is the 0 to 100 risk scale, and the hands show the worst open leak. Closer to midnight means more dangerous, not less time. Lock the leak down and the hands move back.
+## Try it in a minute
 
-### Try it in a minute
+1. On the [live demo](https://hackthon-26dec.vercel.app), choose **Simulate breach**. If someone has already run it, choose **Reset demo** first.
+2. Choose **Fix the worst leak**. It opens the one critical incident: an admin's cloud key.
+3. As the Analyst, choose **Request approval for all 4**.
+4. Choose **Continue as Approver**, then **Approve and run all 4**.
+5. Return to the dashboard. The clock has moved back from midnight, and the **Audit log** shows who did what.
 
-1. **Simulate breach** sends 500 fake leaked records through the pipeline.
-2. **Fix the worst leak** opens the one critical incident: an admin's cloud key.
-3. **Request approval for all 4** as the Analyst.
-4. **Continue as Approver**, then **Approve and run all 4**.
-5. **See where the clock is now**, then read what happened in the **Audit log**.
+Two more things to try: choose **Simulate breach** again and see that no duplicates appear, or lock down `nadia.okafor@acme.example`, where one step fails the first time on purpose so you can retry it.
 
-![Incident detail](docs/incident.png)
+| Incidents, worst first | One incident |
+| --- | --- |
+| ![The incident list](docs/incidents.png) | ![An incident with its score, reach and lockdown steps](docs/incident.png) |
 
-![A failed action that can be retried](docs/containment.png)
+## How the score works
 
-## Architecture
+Four questions add up to 100.
+
+| Question | Max | Points |
+| --- | --- | --- |
+| Who owns the account? | 40 | admin 40, privileged 25, standard 10 |
+| How important is the service? | 25 | critical 25, high 18, medium 10, low 5 |
+| How recent is the leak? | 20 | up to 7 days 20, 30 days 14, 1 year 8, older 5 |
+| Does it still work? | 15 | 15 if MFA is off or the credential hasn't changed since the leak, otherwise 0 |
+
+**Critical** is 80 and up, **high** 60 to 79, **medium** 35 to 59, and **low** under 35.
+
+For example, the admin's cloud key scores 40 + 25 + 20 + 15 = **100**: it is an admin account, on cloud production, leaked this week, with MFA off.
+
+The clock on the dashboard shows the worst open score. Its last quarter hour is the 0 to 100 scale, so midnight means 100. It measures danger, not time left.
+
+If an account isn't in the directory, LeakGuard scores it as standard privilege but assumes the credential still works. An unknown service scores as low. The incident says so in both cases.
+
+## How it works
 
 ```mermaid
 flowchart LR
@@ -70,34 +93,15 @@ flowchart LR
   DB --> UI
 ```
 
-- **`src/lib/domain`** has no database, clock or framework imports, so the rules can be tested and explained on their own.
-- **`src/lib/services`** owns transactions and permission checks.
-- **`src/app`** renders pages and turns form posts into service calls.
+| Folder | What it holds |
+| --- | --- |
+| `src/lib/domain` | The rules for matching, duplicates, scoring and approval. No database or framework code, so they are easy to test. |
+| `src/lib/services` | Database transactions and permission checks. |
+| `src/app` | Pages and the server actions behind the buttons. |
 
-### Decisions worth knowing
+**Built with** Next.js (App Router), React, strict TypeScript, Tailwind CSS, PostgreSQL, Drizzle ORM, Zod and Vitest.
 
-- **HMAC, not a plain hash.** Leaked passwords are guessable. Without the key, a stolen table of SHA-256 hashes could be reversed with a wordlist.
-- **The secret never leaves the pipeline function.** Its output type has no field for it, and a test searches the stored records, incidents and audit log for every secret in the feed.
-- **Other people's data is dropped.** Records that match no asset keep only their domain, such as `*@globex.example`.
-- **Safe to repeat.** Raw records are unique by source and record id, and incidents by dedup key. Source count and dates are recomputed from evidence, so arrival order doesn't matter.
-- **Approval is enforced three times.** In the service, in the four-eyes rule, and in database CHECK constraints that refuse to run an unapproved or self-approved action.
-- **Slow connectors hold no locks.** An action is claimed in one transaction, the connector runs outside it, and a second transaction records the result.
-- **The audit log is append-only.** A trigger rejects UPDATE and DELETE. Only "Reset demo" clears it, using TRUNCATE.
-
-## Scoring
-
-| Factor | Max | Points |
-| --- | --- | --- |
-| Privilege | 40 | admin 40, privileged 25, standard 10 |
-| Service criticality | 25 | critical 25, high 18, medium 10, low 5 |
-| Freshness | 20 | 7 days or less 20, 30 days 14, 1 year 8, older 5 |
-| Still usable | 15 | 15 if MFA is off or the credential is unchanged since the leak, otherwise 0 |
-
-Severity: critical 80 and up, high 60 to 79, medium 35 to 59, low under 35.
-
-An account that isn't in the directory scores as standard privilege, but is assumed usable. An unrecognised service scores as low. Both reasons appear in the breakdown.
-
-## Containment
+### How a leak gets locked down
 
 ```mermaid
 stateDiagram-v2
@@ -110,43 +114,61 @@ stateDiagram-v2
   failed --> executing: retry
 ```
 
-With automatic containment on, new non-critical incidents run without waiting. Critical ones always need a person. Sessions on the VPN fail to close on the first attempt **on purpose**, so the failure and retry path can be shown.
+An approver can switch on automatic lockdown for new leaks that aren't critical. Critical ones always wait for a person.
 
-## Run it locally
+### Design decisions
 
-You need Node.js 22 or later. No database is required: without `DATABASE_URL` the app uses embedded PGlite, for development only.
+- **HMAC, not a plain hash.** Leaked passwords are guessable. Without the key, a stolen table of SHA-256 hashes could be reversed with a wordlist.
+- **The secret never leaves the pipeline function.** Its output type has no field for it, and a test searches the stored records, incidents and audit log for every secret in the feed.
+- **Other people's data is dropped.** Records that match no asset keep only their domain, such as `*@globex.example`.
+- **Safe to repeat.** Raw records are unique by source and record id, and incidents by dedup key. Source count and dates are recomputed from evidence, so arrival order doesn't matter.
+- **Approval is enforced three times.** In the service, in the four-eyes rule, and in database CHECK constraints that refuse to run an unapproved or self-approved action.
+- **Slow connectors hold no locks.** An action is claimed in one transaction, the connector runs outside it, and a second transaction records the result.
+- **The audit log is append-only.** A trigger rejects UPDATE and DELETE. Only "Reset demo" clears it, using TRUNCATE.
+
+## Run it on your computer
+
+You need Node.js 22 or later. You don't need a database: without `DATABASE_URL`, the app uses PGlite, a small Postgres that runs inside the app. It is for development only.
 
 ```bash
-npm install
+git clone https://github.com/satvik8954/hackthon_26dec.git
+```
+
+```bash
+cd hackthon_26dec && npm install
 ```
 
 ```bash
 npm run dev
 ```
 
-Open http://localhost:3000 and choose **Simulate breach**.
+Then open http://localhost:3000.
 
-| Command | Purpose |
+| Command | What it does |
 | --- | --- |
-| `npm run check` | Lint, type check, tests and production build |
-| `npm test` | Tests on in-memory Postgres |
-| `npm run db:migrate` | Apply migrations and seed `DATABASE_URL` |
-| `npm run db:generate` | Create a migration after changing the schema |
+| `npm run check` | Runs lint, type check, tests and a production build |
+| `npm test` | Runs the tests on in-memory Postgres |
+| `npm run db:migrate` | Creates or updates the tables in `DATABASE_URL` and adds the starting data |
+| `npm run db:generate` | Creates a migration after a schema change |
+
+The tests cover lookalike domains, normalization, duplicates, score boundaries, approval rules and masking.
 
 ## Deploy to Vercel
 
 1. Import the repository in Vercel.
 2. Add a PostgreSQL database. Neon from the Vercel Marketplace sets `DATABASE_URL` for you.
-3. Add `LEAKGUARD_HMAC_KEY`. Generate one with `openssl rand -hex 32`.
-4. Deploy. The `vercel-build` script migrates and seeds the database, then builds.
+3. Add `LEAKGUARD_HMAC_KEY`, a long random value. You can make one with `openssl rand -hex 32`.
+4. Deploy. The build sets up the database by itself.
 
-If either variable is missing, the site says which one instead of failing.
+If a variable is missing, the site tells you which one.
 
 ## What is simulated
 
-- The breach feed, company, people and services
-- All four containment connectors ([`connectors.ts`](src/lib/services/connectors.ts))
-- Sign-in. The Analyst and Approver switch is **demo authentication**: anyone can change it. Permissions are still checked on the server.
+- The leaked records, the company, its people and its services.
+- All four lockdown actions, in [`connectors.ts`](src/lib/services/connectors.ts).
+- Sign-in. Switching between Analyst and Approver is **demo authentication**, so anyone can do it. The server still checks what each role may do.
+
+The matching, duplicate removal, scoring, approval rules, retries and audit log are real.
 
 ## Limitations
 
