@@ -233,6 +233,92 @@
   :root { --gutter: 3rem; }
 }
 
+/*
+ * Motion. Everything here is decoration, so it sits behind the visitor's own
+ * motion setting, and nothing waits on it.
+ */
+@property --turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 360deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* A new page, a new result or an opened panel settles into place. */
+  main > :not(.hero), .settle, details[open] > :not(summary) {
+    animation: settle 480ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .hero-text > :not(.verdict) {
+    animation: settle 480ms 120ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+
+  /* Answers to a click. */
+  .btn, .field, main a, main tr, header a, header label {
+    transition: transform 160ms, background-color 160ms, border-color 200ms, color 200ms;
+  }
+  .btn:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+  .notice {
+    animation: notice 320ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  .pop {
+    animation: pop 420ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  }
+
+  /* Scrolling moves these. Browsers without scroll timelines show the finished page. */
+  @supports (animation-timeline: view()) {
+    main > section:not(.hero) > *, main .tile:not(.order-1) {
+      animation: rise linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0px entry 280px;
+    }
+    main .draw-x, main .draw-y, main .draw-dial, .records {
+      animation: draw-x linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 46%;
+    }
+    main .draw-y {
+      animation-name: draw-y;
+    }
+    main .draw-dial {
+      mask-image: conic-gradient(from 270deg at 94.7% 97%, #000 var(--turn), transparent 0);
+      animation-name: draw-dial;
+      animation-range: entry 5% cover 46%;
+    }
+  }
+}
+
+@keyframes settle {
+  from { opacity: 0; transform: translateY(18px); }
+}
+@keyframes notice {
+  from { opacity: 0; transform: translateY(24px); }
+}
+@keyframes pop {
+  from { transform: scale(0); }
+}
+@keyframes rise {
+  from { transform: translateY(56px); }
+}
+@keyframes draw-x {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes draw-y {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes draw-dial {
+  from { --turn: 0deg; }
+  96% { --turn: 90deg; }
+  to { --turn: 360deg; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     transition-duration: 0.01ms !important;

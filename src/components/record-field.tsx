@@ -35,7 +35,7 @@ function Field({ marks, columns, className }: { marks: StreamMark[]; columns: nu
   });
 
   return (
-    <svg viewBox={`0 0 ${columns * CELL} ${rows * CELL}`} className={`w-full ${className}`} role="group" aria-label={`${marks.length} records in arrival order, with the first sighting of each incident highlighted.`}>
+    <svg viewBox={`0 0 ${columns * CELL} ${rows * CELL}`} className={`records w-full ${className}`} role="group" aria-label={`${marks.length} records in arrival order, with the first sighting of each incident highlighted.`}>
       <path d={specks.unmatched} className="stroke-edge" strokeWidth={4} strokeLinecap="round" fill="none" aria-hidden />
       <path d={specks.repeat} className="stroke-muted" strokeWidth={2} strokeLinecap="round" fill="none" aria-hidden />
       <path d={specks.rejected} className="stroke-edge" strokeWidth={1.75} strokeLinecap="round" fill="none" aria-hidden />

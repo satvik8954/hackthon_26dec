@@ -73,9 +73,9 @@ export function HowItWorks() {
   return (
     <section aria-labelledby="how" className="pt-20 sm:pt-28">
       <h2 id="how" className="max-w-[18ch] !text-[clamp(2rem,3.8vw,3.75rem)] !leading-none">Hundreds of records in. One verified fix out.</h2>
-      <Drawing length={1344} width={400} upright={false} className="mt-12 w-full max-md:hidden" />
+      <Drawing length={1344} width={400} upright={false} className="draw-x mt-12 w-full max-md:hidden" />
       <div className="mt-10 max-md:grid max-md:grid-cols-[7.5rem_1fr] max-md:gap-x-6 md:mt-8">
-        <Drawing length={640} width={150} upright className="w-full md:hidden" />
+        <Drawing length={640} width={150} upright className="draw-y w-full md:hidden" />
         <ol className="grid gap-x-10 max-md:content-between md:grid-cols-12">
           {PARTS.map(({ title, text, span }) => (
             <li key={title} className={`md:border-t md:border-line md:pt-4 ${span}`}>

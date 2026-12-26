@@ -50,7 +50,7 @@ let lastShown: number | null = null;
 interface Props {
   score: number;
   className?: string;
-  /** Shows only the nine-to-twelve quarter, without the sweep. Used for a single incident. */
+  /** Shows only the nine-to-twelve quarter. Used for a single incident. */
   still?: boolean;
 }
 
@@ -67,12 +67,12 @@ export function Dial({ score, className = "", still = false }: Props) {
     wedge.current?.setAttribute("d", path);
     clip.current?.setAttribute("d", path);
     root.current?.setAttribute("data-critical", String(isCritical(value)));
-    lastShown = value;
+    if (!still) lastShown = value;
   });
 
   useLayoutEffect(() => {
-    if (still) return;
-    const from = lastShown ?? score;
+    // The dashboard dial moves on from what it last showed. An incident's own dial always starts at rest.
+    const from = still ? 0 : (lastShown ?? score);
     const stage = root.current?.closest("[data-stage]");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (from === score || reduced) {

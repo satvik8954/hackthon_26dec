@@ -24,7 +24,7 @@ function ScoreDial() {
     return { ...weight, from, to: from + weight.points };
   });
   return (
-    <svg viewBox="-606 -640 640 660" className="block w-full" aria-hidden>
+    <svg viewBox="-606 -640 640 660" className="draw-dial block w-full" aria-hidden>
       {arcs.map(({ from, to, points, fill, ink }) => {
         const [x, y] = at((from + to) / 2, (OUTER + INNER) / 2);
         return (

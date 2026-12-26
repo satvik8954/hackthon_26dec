@@ -22,7 +22,7 @@ export function NoticeProvider({ children }: { children: React.ReactNode }) {
       {children}
       <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-4 z-20 flex sm:right-auto sm:left-[var(--gutter)] sm:bottom-6">
         {notice && (
-          <div key={notice.key} className="pointer-events-auto flex max-w-lg items-center gap-4 rounded-[4px] bg-bone py-1.5 pr-2 pl-5 text-[1rem] text-tile">
+          <div key={notice.key} className="notice pointer-events-auto flex max-w-lg items-center gap-4 rounded-[4px] bg-bone py-1.5 pr-2 pl-5 text-[1rem] text-tile">
             <p>
               {!notice.ok && <span className="font-semibold">Not done. </span>}
               {notice.message}
