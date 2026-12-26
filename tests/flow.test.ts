@@ -12,6 +12,7 @@ import {
   retryContainment,
   runAutomatically,
   setAutoContain,
+  testLeak,
   triageIncident,
 } from "@/lib/services/containment";
 import { connectors } from "@/lib/services/connectors";
@@ -124,6 +125,22 @@ describe("approval", () => {
       expect.arrayContaining(["incident.created", "containment.requested", "containment.approved", "containment.succeeded", "incident.contained"]),
     );
     expect((await getDashboard(db)).openCriticals).toBe(0);
+  });
+
+  it("lets the thief in before the lockdown and refuses them after it", async () => {
+    await simulateBreach(db, analyst, options);
+    const [incident] = await bySeverity("critical");
+    expect(await testLeak(db, analyst, incident.id)).toBe(true);
+    await requestContainment(db, analyst, incident.id);
+    expect(await testLeak(db, analyst, incident.id)).toBe(true); // asking changes nothing yet
+    await approveContainment(db, approver, incident.id);
+    expect(await testLeak(db, analyst, incident.id)).toBe(false);
+    const tries = await db.select().from(auditLog).where(eq(auditLog.action, "leak.tested")).orderBy(asc(auditLog.id));
+    expect(tries.slice(-3).map(({ detail }) => detail)).toEqual([
+      "Simulated: stolen copy accepted, open session accepted",
+      "Simulated: stolen copy accepted, open session accepted",
+      "Simulated: stolen copy refused, open session refused",
+    ]);
   });
 
   it("refuses an analyst who tries to approve", async () => {

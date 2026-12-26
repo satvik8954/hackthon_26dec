@@ -11,6 +11,7 @@ import {
   requestContainment,
   retryContainment,
   setAutoContain,
+  testLeak,
   triageIncident,
 } from "@/lib/services/containment";
 import { UserError } from "@/lib/services/errors";
@@ -115,6 +116,12 @@ export async function retryAction(form: FormData): Promise<ActionResult> {
     if (outcome === "needs_approval") return "This leak now needs an approver, so the action was sent for approval.";
     return outcome === "succeeded" ? "Retry succeeded." : { ok: false, message: "The retry failed too. You can try again." };
   });
+}
+
+export async function tryStolenCopy(form: FormData): Promise<ActionResult> {
+  return perform(async (db, actor) =>
+    (await testLeak(db, actor, id.parse(form.get("incidentId")))) ? "The thief got in. Lock this leak down." : "Refused. The stolen copy no longer works.",
+  );
 }
 
 export async function changeStatus(form: FormData): Promise<ActionResult> {

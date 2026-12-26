@@ -2,6 +2,8 @@ import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import type { Database, Executor } from "../db/client";
 import { containmentActions, incidents, services, settings } from "../db/schema";
 import { canApprove, POLICY_ACTOR, requiresApproval } from "../domain/containment";
+import { stillWorks } from "../domain/explain";
+import { describeAttempt, thiefGotIn, tryAsThief } from "../domain/thief";
 import { ACTIVE_STATUSES, type Actor, type ActionType, type IncidentStatus } from "../domain/types";
 import { connectors } from "./connectors";
 import { PermissionError, UserError } from "./errors";
@@ -202,6 +204,18 @@ export async function retryContainment(
   if (!action) return "needs_approval";
   const { succeeded } = await runAll(db, incidentId, [action]);
   return succeeded === 1 ? "succeeded" : "failed";
+}
+
+/** Simulates the thief using the stolen copy, and keeps the answer in the audit log. */
+export async function testLeak(db: Database, actor: Actor, incidentId: number): Promise<boolean> {
+  authorize(actor, "leak.test");
+  return db.transaction(async (tx) => {
+    const incident = await loadIncident(tx, incidentId);
+    const actions = await tx.select().from(containmentActions).where(eq(containmentActions.incidentId, incidentId));
+    const attempt = tryAsThief({ credentialType: incident.credentialType, stillWorks: stillWorks(incident.scoreBreakdown), actions });
+    await audit(tx, { actor: actor.id, action: "leak.tested", target: incident.identifier, detail: describeAttempt(attempt), incidentId });
+    return thiefGotIn(attempt);
+  });
 }
 
 /** True when the worker that was running this action has gone away. */

@@ -57,6 +57,7 @@ const STEP_TEXT: Record<string, (count: number) => string> = {
   "containment.succeeded": (n) => `${n} succeeded`,
   "containment.failed": (n) => `${n} failed`,
   "incident.contained": () => "Locked down",
+  "leak.tested": (n) => (n === 1 ? "Stolen copy tried" : `Stolen copy tried ${n} times`),
 };
 
 /** Steps where who did it matters as much as what happened. */

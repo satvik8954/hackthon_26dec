@@ -31,6 +31,7 @@ export const PERMISSIONS = {
   "containment.request": ["analyst"],
   "containment.approve": ["approver"],
   "containment.retry": ["analyst", "approver"],
+  "leak.test": ["analyst", "approver"],
   "policy.change": ["approver"],
   "asset.add": ["analyst", "approver"],
   "asset.remove": ["approver"],
