@@ -21,6 +21,13 @@ const WAITING = sql<boolean>`exists (
   where ${containmentActions.incidentId} = ${incidents.id} and ${containmentActions.status} = 'pending_approval'
 )`;
 
+/** True once containment has replaced the leaked credential. */
+const REPLACED = sql<boolean>`exists (
+  select 1 from ${containmentActions}
+  where ${containmentActions.incidentId} = ${incidents.id}
+    and ${containmentActions.type} = 'rotate_credential' and ${containmentActions.status} = 'succeeded'
+)`;
+
 export async function getDashboard(db: Database) {
   const [outcomes, bySeverity, activeIncidents, activity, [{ total: waiting }], [lastLockedDown], stream] = await Promise.all([
     db.select({ outcome: rawExposures.outcome, total: count() }).from(rawExposures).groupBy(rawExposures.outcome),
@@ -38,7 +45,7 @@ export async function getDashboard(db: Database) {
         credentialType: incidents.credentialType,
         scoreBreakdown: incidents.scoreBreakdown,
         privilege: identities.privilege,
-        waiting: WAITING,
+        replaced: REPLACED,
       })
       .from(incidents)
       .leftJoin(services, eq(services.id, incidents.serviceId))

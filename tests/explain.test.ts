@@ -21,7 +21,7 @@ describe("plain-language explanations", () => {
   });
 
   it("urges action only while the credential may still work", () => {
-    const base = { status: "open", credentialType: "cloud_key", reachable: ["Cloud", "Payments", "Wiki"] } as const;
+    const base = { status: "open", replaced: false, credentialType: "cloud_key", reachable: ["Cloud", "Payments", "Wiki"] } as const;
     const live = dangerSummary({ ...base, reachable: [...base.reachable], factors: usable });
     expect(live).toBe("The stolen cloud key may still work. It opens 3 systems, including Cloud and Payments. Lock it down now.");
     const stale = dangerSummary({ ...base, reachable: [...base.reachable], factors: dead });
@@ -29,8 +29,14 @@ describe("plain-language explanations", () => {
     expect(stale).not.toContain("Lock it down");
   });
 
+  it("stops saying the credential works once it has been replaced", () => {
+    const text = dangerSummary({ status: "investigating", credentialType: "cloud_key", factors: usable, replaced: true, reachable: ["Cloud"] });
+    expect(text).toContain("no longer works");
+    expect(text).not.toContain("may still work");
+  });
+
   it("handles one service, none, and an account outside the directory", () => {
-    const base = { status: "open", credentialType: "password", factors: usable } as const;
+    const base = { status: "open", replaced: false, credentialType: "password", factors: usable } as const;
     expect(dangerSummary({ ...base, reachable: ["Email"] })).toContain("It opens Email.");
     expect(dangerSummary({ ...base, reachable: [] })).toBe("The stolen password may still work. Lock it down now.");
     expect(dangerSummary({ ...base, reachable: null })).toContain("Find its owner");

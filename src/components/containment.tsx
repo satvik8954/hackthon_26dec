@@ -30,6 +30,7 @@ export function Containment({ incident, actions, role, autoContain, stillWorks }
   const active = ACTIVE_STATUSES.includes(incident.status);
   const recommended = actions.filter((action) => action.status === "recommended").length;
   const waiting = actions.filter((action) => action.status === "pending_approval").length;
+  const retriable = actions.filter((action) => action.status === "failed" || (action.status === "executing" && isStale(action)));
   const needsApproval = requiresApproval(incident.severity, autoContain);
   const canRequest = can(role, "containment.request");
   const canApprove = can(role, "containment.approve");
@@ -55,10 +56,13 @@ export function Containment({ incident, actions, role, autoContain, stillWorks }
           {waiting > 0 && !canApprove && (
             <Handover to="approver" text="Sent. A second person now has to say yes. In this demo, you can play them too." />
           )}
-          {recommended > 0 && canRequest && (
-            <ActionForm action={requestActions} fields={{ incidentId: incident.id }} label={needsApproval ? `Request approval for ${recommended === 1 ? "this action" : `all ${recommended}`}` : `Run ${recommended === 1 ? "this action" : `all ${recommended}`}`} busy="Sending" variant={waiting > 0 ? "plain" : "primary"} buttonClassName="w-full" />
+          {retriable.length === 1 && (
+            <ActionForm action={retryAction} fields={{ incidentId: incident.id, actionId: retriable[0].id }} label="Retry the failed step" busy="Retrying" describe={ACTION_LABEL[retriable[0].type]} variant={waiting > 0 ? "plain" : "primary"} buttonClassName="w-full" />
           )}
-          {recommended > 0 && !canRequest && waiting === 0 && (
+          {recommended > 0 && canRequest && (
+            <ActionForm action={requestActions} fields={{ incidentId: incident.id }} label={needsApproval ? `Request approval for ${recommended === 1 ? "this action" : `all ${recommended}`}` : `Run ${recommended === 1 ? "this action" : `all ${recommended}`}`} busy="Sending" variant={waiting + retriable.length > 0 ? "plain" : "primary"} buttonClassName="w-full" />
+          )}
+          {recommended > 0 && !canRequest && waiting + retriable.length === 0 && (
             <Handover to="analyst" text="An analyst has to ask first, so nobody approves their own request." />
           )}
         </div>
@@ -90,10 +94,10 @@ export function Containment({ incident, actions, role, autoContain, stillWorks }
             {active && canApprove && action.status === "pending_approval" && (
               <div className="mt-2 flex gap-2">
                 {waiting > 1 && <ActionForm action={approveActions} fields={{ incidentId: incident.id, actionId: action.id }} label="Approve" busy="Running" describe={ACTION_LABEL[action.type]} />}
-                <ActionForm action={rejectAction} fields={{ incidentId: incident.id, actionId: action.id }} label="Reject" busy="Rejecting" variant="quiet" describe={ACTION_LABEL[action.type]} />
+                <ActionForm action={rejectAction} fields={{ incidentId: incident.id, actionId: action.id }} label="Reject" busy="Rejecting" variant="quiet" buttonClassName={waiting > 1 ? "" : "!px-0"} describe={ACTION_LABEL[action.type]} />
               </div>
             )}
-            {active && (action.status === "failed" || (action.status === "executing" && isStale(action))) && (
+            {active && retriable.length > 1 && retriable.includes(action) && (
               <ActionForm action={retryAction} fields={{ incidentId: incident.id, actionId: action.id }} label="Retry" busy="Retrying" describe={ACTION_LABEL[action.type]} className="mt-2" />
             )}
           </li>

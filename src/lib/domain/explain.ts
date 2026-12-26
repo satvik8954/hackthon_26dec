@@ -32,12 +32,15 @@ export function dangerSummary(input: {
   status: IncidentStatus;
   credentialType: CredentialType;
   factors: ScoreFactor[];
+  /** True once containment has replaced the credential, even if other steps remain. */
+  replaced: boolean;
   /** Names of the services the account can reach, or null when the account isn't in the directory. */
   reachable: string[] | null;
 }): string {
   const thing = CREDENTIAL[input.credentialType];
   if (input.status === "contained") return `Locked down. Every step to shut out this ${thing} has succeeded.`;
   if (input.status === "dismissed") return "Dismissed. Someone decided this leak needs no action. The reason is in the history.";
+  if (input.replaced) return "It has been replaced, so the stolen copy no longer works. Finish the remaining steps.";
   if (!stillWorks(input.factors)) {
     return `The ${thing} was changed after the leak and MFA is on, so the stolen copy should no longer work. Check for misuse before the change.`;
   }

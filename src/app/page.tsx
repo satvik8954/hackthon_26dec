@@ -40,7 +40,7 @@ export default async function DashboardPage() {
               </h1>
               <p className="mt-4 max-w-[44ch] text-lg text-muted">
                 <Link href={`/incidents/${top.id}`} className="textlink inline-block font-semibold text-bone">{top.identifier}</Link>
-                {top.serviceName && ` opens ${top.serviceName}`}{stillWorks(top.scoreBreakdown) ? `${top.serviceName ? "," : ""} and the stolen copy may still work.` : "."} Closer to midnight means more dangerous, not less time.
+                {top.serviceName && ` opens ${top.serviceName}`}{!top.replaced && stillWorks(top.scoreBreakdown) ? `${top.serviceName ? "," : ""} and the stolen copy may still work.` : "."} Closer to midnight means more dangerous, not less time.
               </p>
             </>
           ) : (

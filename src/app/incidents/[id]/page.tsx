@@ -42,7 +42,7 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
           <h1 className="text-4xl font-extrabold tracking-tight break-words sm:text-6xl"><Identifier value={incident.identifier} /></h1>
           <p className="mt-3 max-w-[52ch] text-xl font-semibold">
             {active && `${leakHeadline(identity?.privilege ?? null, incident.credentialType)}. `}
-            {dangerSummary({ status: incident.status, credentialType: incident.credentialType, factors: incident.scoreBreakdown, reachable: identity ? ranked.map(({ name }) => name) : null })}
+            {dangerSummary({ status: incident.status, credentialType: incident.credentialType, factors: incident.scoreBreakdown, replaced: actions.some(({ type, status }) => type === "rotate_credential" && status === "succeeded"), reachable: identity ? ranked.map(({ name }) => name) : null })}
           </p>
           {incident.status === "contained" && <p className="mt-2 text-muted">Everything below shows how it looked when it leaked.</p>}
           <p className="mt-2 text-muted">
