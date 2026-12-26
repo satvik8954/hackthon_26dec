@@ -51,6 +51,7 @@ export const EVENT_LABEL: Record<string, string> = {
   "containment.retried": "Containment retried",
   "containment.succeeded": "Containment succeeded",
   "containment.failed": "Containment failed",
+  "leak.tested": "Stolen copy tried",
   "policy.changed": "Policy changed",
   "asset.added": "Asset added",
   "asset.removed": "Asset removed",

@@ -34,11 +34,12 @@ The demo sends in **500 leaked records and ends up with 12 incidents**, which is
 
 1. On the [live demo](https://hackthon-26dec.vercel.app), choose **Simulate breach**. If someone has already run it, choose **Reset demo** first.
 2. Choose **Fix the worst leak**. It opens the one critical incident: an admin's cloud key.
-3. As the Analyst, choose **Request approval for all 4**.
-4. Choose **Continue as Approver**, then **Approve and run all 4**.
-5. Return to the dashboard. The clock has moved back from midnight, and the **Audit log** shows who did what.
+3. Choose **Try the stolen cloud key** to play the thief. You get in.
+4. As the Analyst, choose **Request approval for all 4**. Then choose **Continue as Approver** and **Approve and run all 4**.
+5. Choose **Try again as the thief**. This time you are refused.
+6. Return to the dashboard. The clock has moved back from midnight, and the **Audit log** shows who did what.
 
-Two more things to try: choose **Simulate breach** again and see that no duplicates appear, or lock down `nadia.okafor@acme.example`, where one step fails the first time on purpose so you can retry it.
+Two more things to try: choose **Simulate breach** again and see that no duplicates appear, or lock down `nadia.okafor@acme.example`, where one step fails the first time on purpose. Play the thief before the retry: the password is refused, but a session that was already open still gets in.
 
 | Incidents, worst first | One incident |
 | --- | --- |
@@ -168,6 +169,8 @@ If a variable is missing, the site tells you which one.
 - The leaked records, the company, its people and its services.
 - All four lockdown actions, in [`connectors.ts`](src/lib/services/connectors.ts).
 - Sign-in. Switching between Analyst and Approver is **demo authentication**, so anyone can do it. The server still checks what each role may do.
+
+Playing the thief is simulated too. No sign-in is attempted: `src/lib/domain/thief.ts` works out the answer from which lockdown steps have really finished.
 
 The matching, duplicate removal, scoring, approval rules, retries and audit log are real.
 

@@ -9,11 +9,13 @@ import { EventGroups } from "@/components/event-groups";
 import { Containment } from "@/components/containment";
 import { Identifier } from "@/components/identifier";
 import { SeverityTag } from "@/components/severity";
+import { ThiefTest } from "@/components/thief-test";
 import { SourceTimeline } from "@/components/source-timeline";
 import { getDb } from "@/lib/db/client";
 import { can } from "@/lib/domain/containment";
 import { dangerSummary, leakHeadline, stillWorks } from "@/lib/domain/explain";
 import { SEVERITY_FLOOR, severityFor, type ScoreFactor } from "@/lib/domain/score";
+import { tryAsThief } from "@/lib/domain/thief";
 import { ACTIVE_STATUSES, CRITICALITIES } from "@/lib/domain/types";
 import { CREDENTIAL_LABEL, formatDate, SEVERITY_LABEL, STATUS_LABEL } from "@/lib/format";
 import { getIncident } from "@/lib/services/queries";
@@ -44,7 +46,7 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
             {active && `${leakHeadline(identity?.privilege ?? null, incident.credentialType)}. `}
             {dangerSummary({ status: incident.status, credentialType: incident.credentialType, factors: incident.scoreBreakdown, replaced: actions.some(({ type, status }) => type === "rotate_credential" && status === "succeeded"), reachable: identity ? ranked.map(({ name }) => name) : null })}
           </p>
-          {incident.status === "contained" && <p className="mt-2 text-muted">Everything below shows how it looked when it leaked.</p>}
+          {incident.status === "contained" && <p className="mt-2 text-muted">The score and evidence below show how it looked when it leaked.</p>}
           <p className="mt-2 text-muted">
             {CREDENTIAL_LABEL[incident.credentialType]} for {service?.name ?? incident.serviceHost ?? "an unknown service"}, found in {evidence.length} {evidence.length === 1 ? "record" : "records"} from {incident.sourceCount} {incident.sourceCount === 1 ? "source" : "sources"}
           </p>
@@ -58,6 +60,13 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
       {/* On small screens both columns dissolve so containment comes first, then the score. */}
       <div className="mt-10 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_23.5rem]">
         <div className="contents lg:block lg:space-y-5">
+          <ThiefTest
+            incidentId={incident.id}
+            credentialType={incident.credentialType}
+            serviceName={service?.name ?? incident.serviceHost ?? "an unknown service"}
+            history={history}
+            now={tryAsThief({ credentialType: incident.credentialType, stillWorks: stillWorks(incident.scoreBreakdown), actions })}
+          />
           <ScoreBreakdown score={incident.score} factors={incident.scoreBreakdown} />
 
           <section aria-labelledby="blast" className="tile order-3">
