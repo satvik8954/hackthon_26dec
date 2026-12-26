@@ -17,11 +17,6 @@ const STEPS = [
   { title: "Notify the owner", text: "The person affected knows what happened." },
 ];
 
-const REALITY = [
-  { title: "Works for real", text: "Matching, merging repeats, scoring, two-person approval, retries after a failure and the audit log. All of it runs on the server against a database." },
-  { title: "Simulated", text: "The leaked records, the company, the sign-in and the systems being locked. No real breach data is used, and no outside system is touched." },
-];
-
 /** The rest of the landing page, shown until the first breach is simulated. */
 export function LandingStory({ action }: { action: ReactNode }) {
   return (
@@ -41,7 +36,7 @@ export function LandingStory({ action }: { action: ReactNode }) {
         <ol className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-[40fr_25fr_20fr_15fr] lg:gap-1.5">
           {WEIGHTS.map(({ points, title, text }, index) => (
             <li key={title}>
-              <div className={`grow h-3 max-lg:rounded-full ${index === 0 ? "bg-critical lg:rounded-l-full" : "bg-bone"} ${index === 3 ? "lg:rounded-r-full" : ""} max-lg:!w-[var(--share)]`} style={{ "--share": `${points * 2.5}%` } as React.CSSProperties} aria-hidden />
+              <div className={`h-3 max-lg:rounded-full ${index === 0 ? "bg-critical lg:rounded-l-full" : "bg-bone"} ${index === 3 ? "lg:rounded-r-full" : ""} max-lg:!w-[var(--share)]`} style={{ "--share": `${points * 2.5}%` } as React.CSSProperties} aria-hidden />
               <p className="mt-5 text-[2.5rem] leading-none font-bold tracking-tight">{points}</p>
               <h3 className="mt-3">{title}</h3>
               <p className="mt-1 max-w-[30ch] text-[0.9375rem] text-muted lg:pr-4">{text}</p>
@@ -63,25 +58,13 @@ export function LandingStory({ action }: { action: ReactNode }) {
             ))}
           </ol>
         </section>
-        <section aria-labelledby="secrets" className="tile tile-dark flex flex-col">
+        <section aria-labelledby="secrets" className="tile flex flex-col">
           <h2 id="secrets">Your secrets stay secret.</h2>
           <p className="mt-2 text-muted">LeakGuard never saves a full password. It keeps a few characters at most, plus a one-way fingerprint that spots the same leak again.</p>
           <p className="mt-auto pt-12 text-[clamp(2rem,4vw,2.75rem)] leading-none tracking-tight whitespace-nowrap" aria-label="Example of a masked password">9j<span className="text-signal">••••••••</span>yd</p>
           <p className="mt-3 text-[0.9375rem] text-muted">All that anyone here can see.</p>
         </section>
       </div>
-
-      <section aria-labelledby="honest" className="mx-auto max-w-[56rem] pt-24 sm:pt-32">
-        <h2 id="honest" className="text-center">What’s real in this demo</h2>
-        <dl className="mt-10 grid gap-x-16 gap-y-8 sm:grid-cols-2">
-          {REALITY.map(({ title, text }) => (
-            <div key={title}>
-              <dt className="text-[1.1875rem] font-bold tracking-tight">{title}</dt>
-              <dd className="mt-1.5 text-muted">{text}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
 
       <section aria-labelledby="try" className="pt-24 pb-8 text-center sm:pt-32">
         <h2 id="try" className="!text-[clamp(2rem,4.4vw,3.25rem)] !tracking-[-0.035em]">See it catch one.</h2>

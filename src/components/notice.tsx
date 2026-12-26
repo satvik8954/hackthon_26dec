@@ -20,14 +20,14 @@ export function NoticeProvider({ children }: { children: React.ReactNode }) {
   return (
     <NoticeContext.Provider value={show}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-4 max-sm:top-3 sm:bottom-4 z-20 flex justify-center">
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-4 z-20 flex sm:right-auto sm:left-[var(--gutter)] sm:bottom-6">
         {notice && (
-          <div key={notice.key} className="notice pointer-events-auto flex max-w-xl items-center gap-3 rounded-full bg-bone/92 py-1 pr-1.5 pl-6 text-[0.9375rem] text-tile shadow-[0_12px_40px_-8px_rgb(0_0_0/0.4)] backdrop-blur-xl max-sm:rounded-3xl">
+          <div key={notice.key} className="pointer-events-auto flex max-w-lg items-center gap-4 rounded-[4px] bg-bone py-1.5 pr-2 pl-5 text-[1rem] text-tile">
             <p>
               {!notice.ok && <span className="font-bold">Not done. </span>}
               {notice.message}
             </p>
-            <button type="button" onClick={() => setNotice(null)} className="min-h-11 rounded-full px-3 text-[#9db5ff]">
+            <button type="button" onClick={() => setNotice(null)} className="min-h-11 px-3 underline underline-offset-4 focus-visible:outline-tile">
               Close
             </button>
           </div>

@@ -140,7 +140,7 @@ const TONE: Record<ActionStatus, string> = {
 function StatusText({ status }: { status: ActionStatus }) {
   return (
     <span className="text-[0.9375rem] whitespace-nowrap text-muted">
-      <svg key={status} width="18" height="18" viewBox="0 0 20 20" fill="none" strokeWidth="2.5" className={`pop mr-1.5 inline align-[-0.2em] ${TONE[status]}`} aria-hidden>
+      <svg width="18" height="18" viewBox="0 0 20 20" fill="none" strokeWidth="2.5" className={`mr-1.5 inline align-[-0.2em] ${TONE[status]}`} aria-hidden>
         <path d={MARK[status]} />
         {status === "pending_approval" && <circle cx="10" cy="10" r="8" strokeWidth="2" />}
       </svg>

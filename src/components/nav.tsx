@@ -18,7 +18,7 @@ const LINKS = [
 export function Nav() {
   const path = usePathname();
   return (
-    <nav aria-label="Main" className="glass-nav isolate flex max-lg:fixed max-lg:inset-x-4 max-lg:bottom-4 max-lg:mx-auto max-lg:max-w-sm max-lg:justify-between max-lg:rounded-full max-lg:p-1 max-[380px]:text-sm lg:flex-1">
+    <nav aria-label="Main" className="flex gap-x-6 max-lg:order-last max-lg:w-full max-lg:justify-between max-lg:border-t max-lg:border-line sm:gap-x-8 sm:max-lg:justify-start">
       {LINKS.map(({ href, label }) => {
         const current = href === "/" ? path === "/" : path.startsWith(href);
         return (
@@ -26,7 +26,7 @@ export function Nav() {
             key={href}
             href={href}
             aria-current={current ? "page" : undefined}
-            className={`flex min-h-10 items-center rounded-full px-3 text-[0.875rem] whitespace-nowrap max-[380px]:px-2 max-[380px]:text-[0.8125rem] lg:text-[0.9375rem] lg:px-3.5 ${current ? "font-bold" : "hover:underline underline-offset-4"}`}
+            className={`flex min-h-12 items-center border-b-2 text-[1rem] whitespace-nowrap lg:min-h-16 ${current ? "border-bone font-semibold" : "border-transparent hover:border-line"}`}
           >
             {label}
           </Link>
@@ -38,19 +38,18 @@ export function Nav() {
 
 export function RoleSwitcher({ role }: { role: Role }) {
   const [pending, start] = useTransition();
-  // The thumb slides on the click and slides back if the server refuses.
+  // Shown on the click, and put back if the server refuses.
   const [shown, show] = useOptimistic(role);
   const notify = useNotice();
   return (
     <fieldset disabled={pending} className="flex items-center gap-2 sm:gap-3">
       <legend className="sr-only">Demo sign-in: choose a role</legend>
-      <span aria-hidden className="text-[0.8125rem] whitespace-nowrap max-sm:hidden"><span className="max-lg:hidden">Demo sign-in. </span>You are</span>
-      <div className="relative grid grid-cols-2 rounded-full bg-bone/8 p-0.5">
-        <span aria-hidden className="thumb absolute inset-y-0.5 left-0.5 w-[calc(50%-0.125rem)] rounded-full bg-tile shadow-[0_1px_4px_rgb(0_0_0/0.18)]" style={{ translate: `${ROLES.indexOf(shown) * 100}% 0` }} />
+      <span aria-hidden className="text-[0.875rem] whitespace-nowrap text-muted max-sm:hidden">You are</span>
+      <div className="flex gap-4">
         {ROLES.map((option) => (
           <label
             key={option}
-            className="relative flex min-h-9 cursor-pointer items-center justify-center rounded-full px-3 text-[0.9375rem] has-focus-visible:outline-3 has-focus-visible:outline-offset-1 has-focus-visible:outline-link sm:px-4"
+            className="flex min-h-11 cursor-pointer items-center border-b-2 border-transparent text-[1rem] text-muted has-checked:border-bone has-checked:font-semibold has-checked:text-bone has-focus-visible:outline-3 has-focus-visible:outline-offset-1 has-focus-visible:outline-bone"
           >
             <input
               type="radio"
