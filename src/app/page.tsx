@@ -3,6 +3,7 @@ import { reset, simulate } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { EventGroups } from "@/components/event-groups";
 import { clockReading, Dial } from "@/components/dial";
+import { HowItWorks } from "@/components/how-it-works";
 import { RecordField } from "@/components/record-field";
 import { SeverityGlyph, SeverityShape } from "@/components/severity";
 import { getDb } from "@/lib/db/client";
@@ -109,28 +110,6 @@ export default async function DashboardPage() {
         </>
       )}
     </>
-  );
-}
-
-const STEPS = [
-  { title: "Leaks come in", text: "Records from paste sites, forums and stolen password lists. Most belong to someone else." },
-  { title: "LeakGuard finds yours", text: "It keeps the accounts you watch, merges repeats and scores each leak from 0 to 100." },
-  { title: "Your team locks it down", text: "An analyst asks to replace the password and sign everyone out. A second person approves before anything changes." },
-];
-
-function HowItWorks() {
-  return (
-    <section aria-labelledby="how" className="mt-20">
-      <h2 id="how" className="text-3xl font-extrabold tracking-tight">How it works</h2>
-      <ol className="mt-6 grid gap-x-14 gap-y-8 md:grid-cols-3">
-        {STEPS.map(({ title, text }, index) => (
-          <li key={title} className="border-t-4 border-bone pt-4">
-            <h3 className="text-xl font-bold">{index + 1}. {title}</h3>
-            <p className="mt-2 text-muted">{text}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
   );
 }
 

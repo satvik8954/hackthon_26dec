@@ -20,7 +20,7 @@ export function NoticeProvider({ children }: { children: React.ReactNode }) {
   return (
     <NoticeContext.Provider value={show}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-4 bottom-4 z-20 flex justify-center">
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-4 max-sm:top-3 sm:bottom-4 z-20 flex justify-center">
         {notice && (
           <div key={notice.key} className="pointer-events-auto flex max-w-xl items-center gap-4 rounded-xl bg-bone py-2 pr-2 pl-5 text-ground shadow-[0_8px_30px_rgb(0_0_0/0.45)]">
             <p className="font-semibold">

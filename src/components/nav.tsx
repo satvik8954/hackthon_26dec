@@ -18,7 +18,7 @@ const LINKS = [
 export function Nav() {
   const path = usePathname();
   return (
-    <nav aria-label="Main" className="-mx-3 flex overflow-x-auto">
+    <nav aria-label="Main" className="-mx-2.5 flex sm:-mx-3 overflow-x-auto">
       {LINKS.map(({ href, label }) => {
         const current = href === "/" ? path === "/" : path.startsWith(href);
         return (
@@ -26,7 +26,7 @@ export function Nav() {
             key={href}
             href={href}
             aria-current={current ? "page" : undefined}
-            className={`flex min-h-11 items-center px-3 font-semibold whitespace-nowrap ${current ? "text-bone underline decoration-accent decoration-[3px] underline-offset-8" : "text-muted hover:text-bone"}`}
+            className={`flex min-h-11 items-center px-2.5 font-semibold whitespace-nowrap sm:px-3 ${current ? "text-bone underline decoration-accent decoration-[3px] underline-offset-8" : "text-muted hover:text-bone"}`}
           >
             {label}
           </Link>

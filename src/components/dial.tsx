@@ -102,7 +102,7 @@ export function Dial({ incidents, className = "" }: { incidents: DialIncident[];
       })}
 
       <g className="dial-hand" style={{ transform: `rotate(${round(top * 0.9)}deg)`, transformOrigin: `${C.x}px ${C.y}px` }} aria-hidden>
-        <path d={`M${C.x + 70} ${C.y - 15}L${C.x - 325} ${C.y - 5}V${C.y + 5}L${C.x + 70} ${C.y + 15}Z`} className="fill-bone stroke-face" strokeWidth={4} />
+        <path d={`M${C.x + 70} ${C.y - 15}L${C.x - 325} ${C.y - 5}V${C.y + 5}L${C.x + 70} ${C.y + 15}Z`} className="fill-bone stroke-face" strokeWidth={9} style={{ paintOrder: "stroke" }} />
       </g>
       <circle cx={C.x} cy={C.y} r={25} className="fill-bone stroke-face" strokeWidth={4} aria-hidden />
 
@@ -114,7 +114,7 @@ export function Dial({ incidents, className = "" }: { incidents: DialIncident[];
             <g transform={`translate(${p.x} ${p.y})`}>
               <title>{name}</title>
               <circle r={20} fill="transparent" />
-              <SeverityShape severity={incident.severity} r={incident.severity === "critical" ? 17 : 13} strokeWidth={4} className={incident.severity === "critical" ? "fill-signal stroke-ink group-hover:stroke-face" : "group-hover:stroke-bone"} />
+              <SeverityShape severity={incident.severity} r={incident.severity === "critical" ? 17 : 13} strokeWidth={incident.severity === "critical" ? 4 : 5} style={{ paintOrder: "stroke" }} className={incident.severity === "critical" ? "fill-signal stroke-ink group-hover:stroke-face" : "stroke-face group-hover:stroke-bone"} />
             </g>
           </Link>
         );

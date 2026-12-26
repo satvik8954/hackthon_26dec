@@ -41,10 +41,28 @@ export function Containment({ incident, actions, role, autoContain, stillWorks }
         {incident.status === "contained"
           ? "Every containment step is done, so this leak no longer pulls the clock towards midnight."
           : needsApproval
-            ? `Containment takes two people: an analyst asks, then an approver says yes.${incident.severity === "critical" ? " Critical leaks always work this way." : ""}`
+            ? "An analyst asks, an approver says yes."
             : "Policy lets this severity run without approval."}{" "}
         Simulated: no real system is touched.
       </p>
+
+      {incident.status === "contained" && <Link href="/" className="btn btn-primary mt-4 w-full">See where the clock is now</Link>}
+      {active && (
+        <div className="mt-5 space-y-3">
+          {waiting > 0 && canApprove && (
+            <ActionForm action={approveActions} fields={{ incidentId: incident.id }} label={waiting === 1 ? "Approve and run" : `Approve and run all ${waiting}`} busy="Running containment" variant="primary" buttonClassName="w-full" />
+          )}
+          {waiting > 0 && !canApprove && (
+            <Handover to="approver" text="Sent. A second person now has to say yes. In this demo, you can play them too." />
+          )}
+          {recommended > 0 && canRequest && (
+            <ActionForm action={requestActions} fields={{ incidentId: incident.id }} label={needsApproval ? `Request approval for ${recommended === 1 ? "this action" : `all ${recommended}`}` : `Run ${recommended === 1 ? "this action" : `all ${recommended}`}`} busy="Sending" variant={waiting > 0 ? "plain" : "primary"} buttonClassName="w-full" />
+          )}
+          {recommended > 0 && !canRequest && waiting === 0 && (
+            <Handover to="analyst" text="An analyst has to ask first, so nobody approves their own request." />
+          )}
+        </div>
+      )}
 
       <ul className="mt-4 divide-y divide-line">
         {actions.map((action) => (
@@ -53,7 +71,14 @@ export function Containment({ incident, actions, role, autoContain, stillWorks }
               <span className="font-semibold">{ACTION_LABEL[action.type]}</span>
               <StatusText status={action.status} />
             </div>
-            {!action.result && <p className="mt-1 text-sm text-muted">{action.type === "rotate_credential" && !stillWorks ? "Already changed after the leak. Doing it again is a precaution" : ACTION_HELP[action.type]}</p>}
+            {!action.result && (
+              <div className="flex items-center justify-between gap-3">
+                <p className="mt-1 text-sm text-muted">{action.type === "rotate_credential" && !stillWorks ? "Already changed after the leak. Doing it again is a precaution" : ACTION_HELP[action.type]}</p>
+                {active && canRequest && action.status === "recommended" && recommended > 1 && (
+                  <ActionForm action={requestActions} fields={{ incidentId: incident.id, actionId: action.id }} label={needsApproval ? "Request this" : "Run this"} busy="Sending" variant="quiet" describe={ACTION_LABEL[action.type]} buttonClassName="!min-h-9 !px-0 text-sm whitespace-nowrap" />
+                )}
+              </div>
+            )}
             {action.result && <p className="mt-1 text-sm text-muted">{action.result}</p>}
             {action.requestedBy && (
               <p className="mt-1 text-sm text-muted">
@@ -64,12 +89,9 @@ export function Containment({ incident, actions, role, autoContain, stillWorks }
             )}
             {active && canApprove && action.status === "pending_approval" && (
               <div className="mt-2 flex gap-2">
-                <ActionForm action={approveActions} fields={{ incidentId: incident.id, actionId: action.id }} label="Approve" busy="Running" describe={ACTION_LABEL[action.type]} />
+                {waiting > 1 && <ActionForm action={approveActions} fields={{ incidentId: incident.id, actionId: action.id }} label="Approve" busy="Running" describe={ACTION_LABEL[action.type]} />}
                 <ActionForm action={rejectAction} fields={{ incidentId: incident.id, actionId: action.id }} label="Reject" busy="Rejecting" variant="quiet" describe={ACTION_LABEL[action.type]} />
               </div>
-            )}
-            {active && canRequest && action.status === "recommended" && recommended > 1 && (
-              <ActionForm action={requestActions} fields={{ incidentId: incident.id, actionId: action.id }} label={needsApproval ? "Request only this" : "Run only this"} busy="Sending" variant="quiet" describe={ACTION_LABEL[action.type]} className="-ml-2.5" />
             )}
             {active && (action.status === "failed" || (action.status === "executing" && isStale(action))) && (
               <ActionForm action={retryAction} fields={{ incidentId: incident.id, actionId: action.id }} label="Retry" busy="Retrying" describe={ACTION_LABEL[action.type]} className="mt-2" />
@@ -78,23 +100,6 @@ export function Containment({ incident, actions, role, autoContain, stillWorks }
         ))}
       </ul>
 
-      {active && (
-        <div className="mt-4 space-y-3">
-          {recommended > 0 && canRequest && (
-            <ActionForm action={requestActions} fields={{ incidentId: incident.id }} label={needsApproval ? `Request approval for ${recommended === 1 ? "this action" : `all ${recommended}`}` : `Run ${recommended === 1 ? "this action" : `all ${recommended}`}`} busy="Sending" variant="primary" buttonClassName="w-full" />
-          )}
-          {waiting > 0 && canApprove && (
-            <ActionForm action={approveActions} fields={{ incidentId: incident.id }} label={waiting === 1 ? "Approve and run" : `Approve and run all ${waiting}`} busy="Running containment" variant="primary" buttonClassName="w-full" />
-          )}
-          {waiting > 0 && !canApprove && (
-            <Handover to="approver" text="Sent. A second person now has to say yes. In this demo, you can play them too." />
-          )}
-          {recommended > 0 && !canRequest && waiting === 0 && (
-            <Handover to="analyst" text="An analyst has to ask first, so nobody approves their own request." />
-          )}
-        </div>
-      )}
-      {incident.status === "contained" && <Link href="/" className="btn btn-primary mt-4 w-full">See where the clock is now</Link>}
     </section>
   );
 }
