@@ -18,7 +18,7 @@ const LINKS = [
 export function Nav() {
   const path = usePathname();
   return (
-    <nav aria-label="Main" className="-mx-2.5 flex sm:-mx-3 overflow-x-auto">
+    <nav aria-label="Main" className="glass-nav isolate flex max-lg:fixed max-lg:inset-x-4 max-lg:bottom-4 max-lg:mx-auto max-lg:max-w-sm max-lg:justify-between max-lg:rounded-full max-lg:p-1 max-[380px]:text-sm lg:flex-1">
       {LINKS.map(({ href, label }) => {
         const current = href === "/" ? path === "/" : path.startsWith(href);
         return (
@@ -26,7 +26,7 @@ export function Nav() {
             key={href}
             href={href}
             aria-current={current ? "page" : undefined}
-            className={`flex min-h-11 items-center px-2.5 font-semibold whitespace-nowrap sm:px-3 ${current ? "text-bone underline decoration-accent decoration-[3px] underline-offset-8" : "text-muted hover:text-bone"}`}
+            className={`flex min-h-10 items-center rounded-full px-3 text-[0.875rem] whitespace-nowrap max-[380px]:px-2 max-[380px]:text-[0.8125rem] lg:text-[0.9375rem] lg:px-3.5 ${current ? "font-bold" : "hover:underline underline-offset-4"}`}
           >
             {label}
           </Link>
@@ -42,12 +42,12 @@ export function RoleSwitcher({ role }: { role: Role }) {
   return (
     <fieldset disabled={pending} className="flex items-center gap-2 sm:gap-3">
       <legend className="sr-only">Demo sign-in: choose a role</legend>
-      <span aria-hidden className="text-sm text-muted"><span className="max-sm:hidden">Demo sign-in. </span>You are</span>
-      <div className="flex rounded-lg bg-raised p-1">
+      <span aria-hidden className="text-[0.8125rem] whitespace-nowrap max-sm:hidden"><span className="max-lg:hidden">Demo sign-in. </span>You are</span>
+      <div className="flex rounded-full bg-bone/8 p-0.5">
         {ROLES.map((option) => (
           <label
             key={option}
-            className="flex min-h-9 cursor-pointer items-center rounded-md px-2.5 sm:px-3 font-semibold text-muted has-checked:bg-bone has-checked:text-ground has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
+            className="flex min-h-9 cursor-pointer items-center rounded-full px-3 text-[0.9375rem] has-checked:bg-tile has-checked:shadow-[0_1px_4px_rgb(0_0_0/0.18)] has-focus-visible:outline-3 has-focus-visible:outline-offset-1 has-focus-visible:outline-link sm:px-4"
           >
             <input
               type="radio"

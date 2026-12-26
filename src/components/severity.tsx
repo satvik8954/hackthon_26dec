@@ -29,7 +29,7 @@ export function SeverityGlyph({ severity, size = 14, hollow = false }: { severit
 
 export function SeverityTag({ severity }: { severity: Severity }) {
   return (
-    <span className="inline-flex items-center gap-2 font-semibold whitespace-nowrap">
+    <span className="inline-flex items-center gap-2 whitespace-nowrap">
       <SeverityGlyph severity={severity} />
       {SEVERITY_LABEL[severity]}
     </span>

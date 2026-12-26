@@ -26,7 +26,7 @@ A leaked credential lets an attacker sign in before anyone notices. Checking fee
 
 The demo feed turns **500 raw records into 12 incidents (97.6% less noise)**. Every number on screen is calculated from the database, and a test asserts these ones.
 
-The dashboard borrows the Doomsday Clock. Each open leak sits on the last quarter hour at its score, and the hand rests on the worst. Closer to midnight means more dangerous, not less time. Lock the leak down and the hand moves back.
+The dashboard borrows the Doomsday Clock. The last quarter hour is the 0 to 100 risk scale, and the hands show the worst open leak. Closer to midnight means more dangerous, not less time. Lock the leak down and the hands move back.
 
 ### Try it in a minute
 

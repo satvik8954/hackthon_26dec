@@ -36,9 +36,9 @@ function Field({ marks, columns, className }: { marks: StreamMark[]; columns: nu
 
   return (
     <svg viewBox={`0 0 ${columns * CELL} ${rows * CELL}`} className={`w-full ${className}`} role="group" aria-label={`${marks.length} records in arrival order, with the first sighting of each incident highlighted.`}>
-      <path d={specks.unmatched} className="stroke-edge" strokeWidth={4.5} strokeLinecap="round" fill="none" aria-hidden />
-      <path d={specks.repeat} className="stroke-muted" strokeWidth={3} fill="none" aria-hidden />
-      <path d={specks.rejected} className="stroke-edge" strokeWidth={2.5} fill="none" aria-hidden />
+      <path d={specks.unmatched} className="stroke-edge" strokeWidth={4} strokeLinecap="round" fill="none" aria-hidden />
+      <path d={specks.repeat} className="stroke-muted" strokeWidth={2} strokeLinecap="round" fill="none" aria-hidden />
+      <path d={specks.rejected} className="stroke-edge" strokeWidth={1.75} strokeLinecap="round" fill="none" aria-hidden />
       {marks.map((mark, index) => {
         if (mark.kind !== "incident") return null;
         const { x, y } = place(index);
@@ -47,7 +47,7 @@ function Field({ marks, columns, className }: { marks: StreamMark[]; columns: nu
             <g transform={`translate(${x} ${y})`}>
               <title>{`Record ${index + 1}: ${mark.identifier}`}</title>
               <circle r={16} fill="transparent" />
-              <SeverityShape severity={mark.severity} r={11} strokeWidth={3} className="stroke-ground group-hover:stroke-bone" />
+              <SeverityShape severity={mark.severity} r={11} strokeWidth={3} className="stroke-tile group-hover:stroke-bone" />
             </g>
           </Link>
         );

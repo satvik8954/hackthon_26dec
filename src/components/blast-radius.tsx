@@ -16,15 +16,15 @@ export function BlastRadius({ identifier, leakedServiceId, services }: Props) {
   const height = sorted.length * ROW;
   const middle = height / 2;
   return (
-    <div className="mt-5 grid grid-cols-[minmax(0,1fr)_clamp(2.5rem,9vw,7rem)_minmax(0,1.4fr)] items-center">
-      <p className="pr-3 text-right text-lg leading-tight font-bold break-words max-sm:text-base"><Identifier value={identifier} /></p>
+    <div className="mt-6 grid grid-cols-[clamp(2.5rem,12vw,7rem)_minmax(0,1fr)] items-center sm:grid-cols-[minmax(0,1fr)_7rem_minmax(0,1.4fr)]">
+      <p className="leading-tight font-bold break-words max-sm:col-span-2 max-sm:mb-2 sm:pr-3 sm:text-right"><Identifier value={identifier} /></p>
       <svg viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" style={{ height }} className="w-full" aria-hidden>
         {sorted.map((service, index) => {
           const y = index * ROW + ROW / 2;
           const leaked = service.id === leakedServiceId;
           return (
             <path key={service.id} d={`M0 ${middle}C55 ${middle} 45 ${y} 100 ${y}`} fill="none" vectorEffect="non-scaling-stroke"
-              className={leaked ? "stroke-bone" : "stroke-edge"} strokeWidth={leaked ? 3 : 2} strokeDasharray={leaked ? undefined : "3 5"} />
+              className={leaked ? "stroke-bone" : "stroke-edge"} strokeWidth={leaked ? 2 : 1.5} strokeDasharray={leaked ? undefined : "2 5"} />
           );
         })}
       </svg>
@@ -33,8 +33,8 @@ export function BlastRadius({ identifier, leakedServiceId, services }: Props) {
           <li key={service.id} style={{ height: ROW }} className="flex items-center gap-3 pl-3">
             <SeverityGlyph severity={service.criticality} size={16} />
             <span className="min-w-0 leading-tight">
-              <span className="font-semibold">{service.name}</span>
-              <span className="block text-sm text-muted">
+              <span>{service.name}</span>
+              <span className="block text-[0.8125rem] text-muted">
                 Rated {service.criticality}{service.id === leakedServiceId && ", leaked here"}
               </span>
             </span>

@@ -28,7 +28,7 @@ export const ACTION_HELP: Record<ActionType, string> = {
 };
 export const ACTION_STATUS_LABEL: Record<ActionStatus, string> = {
   recommended: "To do",
-  pending_approval: "Waiting for approval",
+  pending_approval: "Needs approval",
   executing: "Running",
   succeeded: "Done",
   failed: "Failed",

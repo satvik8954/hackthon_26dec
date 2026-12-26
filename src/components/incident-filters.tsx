@@ -19,11 +19,11 @@ export function IncidentFilters({ values, services }: Props) {
   const narrowed = [values.severity, values.status, values.service].filter(Boolean).length;
   const filtered = Object.values(values).some(Boolean);
   return (
-    <Form ref={form} action="/incidents" replace scroll={false} role="search" className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1.3fr_auto]">
+    <Form ref={form} action="/incidents" replace scroll={false} role="search" className={`grid items-end gap-4 sm:grid-cols-2 ${filtered ? "lg:grid-cols-[2fr_1fr_1fr_1.3fr_auto]" : "lg:grid-cols-[2fr_1fr_1fr_1.3fr]"}`}>
       <div className="flex items-end gap-2">
         <label className="block flex-1">
-          <span className="mb-1 block font-semibold">Search</span>
-          <input type="search" name="q" defaultValue={values.q} maxLength={100} placeholder="Account, role or service" className="field" />
+          <span className="mb-1.5 block text-[0.9375rem] text-muted">Search</span>
+          <input type="search" name="q" defaultValue={values.q} maxLength={100} placeholder="Account, role or service" className="field !bg-tile" />
         </label>
         <button type="submit" className="btn btn-plain">Search</button>
       </div>
@@ -43,8 +43,8 @@ export function IncidentFilters({ values, services }: Props) {
 function Select({ label, name, value, options, onChange }: { label: string; name: string; value: string; options: [string, string][]; onChange: () => void }) {
   return (
     <label className="block">
-      <span className="mb-1 block font-semibold">{label}</span>
-      <select name={name} defaultValue={value} onChange={onChange} className="field">
+      <span className="mb-1.5 block text-[0.9375rem] text-muted">{label}</span>
+      <select name={name} defaultValue={value} onChange={onChange} className="field !bg-tile">
         <option value="">All</option>
         {options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
       </select>

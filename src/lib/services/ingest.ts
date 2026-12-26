@@ -88,7 +88,9 @@ async function ingestInTransaction(
       actor: actor.id,
       action: "feed.ingested",
       target: feed.name,
-      detail: `${result.received} received, ${result.added} new, ${result.matched} matched, ${result.created} incidents created, ${result.updated} updated`,
+      detail: result.added === 0
+        ? `${result.received} records checked, nothing new`
+        : `${result.received} records checked, ${result.matched} yours, ${result.created} incidents created${result.updated ? `, ${result.updated} updated` : ""}`,
     },
     ...created.map((incident) => ({
       actor: "pipeline",

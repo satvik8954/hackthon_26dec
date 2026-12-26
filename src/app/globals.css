@@ -3,160 +3,205 @@
 @theme {
   --color-*: initial;
   /*
-   * Cream page and dark ink. Red marks what matters, neon marks the button to
-   * press, and royal blue is kept for small details. "bone" is always the text
-   * colour and "ground" the surface under it, whichever way round they are.
+   * Cream white page, white tiles, near-black text. Colour is rationed: red for
+   * danger, blue for links, and one neon number on the dark tile. "bone" is
+   * always the text colour and "ground" the page or tile under it.
    */
-  --color-ground: #fff9ec;
-  --color-panel: #f6edd9;
-  --color-raised: #ebdfc5;
-  --color-line: #17163a26;
-  --color-edge: #7a7468;
-  --color-bone: #17163a;
-  --color-muted: #55516b;
+  --color-ground: #fdf8ec;
+  --color-tile: #ffffff;
+  --color-raised: #f3ecdb;
+  --color-line: #1d1d1f1a;
+  --color-edge: #8a8891;
+  --color-bone: #1d1d1f;
+  --color-muted: #66656c;
   --color-critical: #d3161f;
-  --color-high: #d25a00;
+  --color-high: #c24e00;
   --color-medium: #2348e0;
-  --color-low: #6b6878;
-  --color-ok: #0f6b3d;
-  --color-accent: #d3161f;
-  --color-focus: #2348e0;
+  --color-low: #6e6d75;
+  --color-ok: #12703a;
+  --color-link: #2348e0;
   --color-signal: #d6ff3f;
-  --color-ink: #17163a;
-  --color-face: #ffffff;
-  --font-sans: "Overpass Variable", system-ui, sans-serif;
-  --font-mono: "Overpass Mono Variable", ui-monospace, monospace;
+  /* Helvetica where the device has it. Arimo, a free match, is only downloaded where it does not. */
+  --font-sans: Helvetica, "Arimo Variable", Arial, sans-serif;
+  --font-mono: ui-monospace, Menlo, Consolas, monospace;
 }
 
 @layer base {
   html {
     color-scheme: light;
+    scroll-padding-block: 6rem;
     background: var(--color-ground);
   }
   body {
     overflow-x: clip;
     color: var(--color-bone);
-    font-size: 1rem;
-    line-height: 1.5;
-    font-variant-numeric: tabular-nums;
+    font-size: 1.0625rem;
+    line-height: 1.47;
+    letter-spacing: -0.011em;
+    -webkit-font-smoothing: antialiased;
+  }
+  p, dd {
+    text-wrap: pretty;
   }
   h1, h2, h3 {
-    line-height: 1.15;
+    font-weight: 700;
     text-wrap: balance;
   }
+  h1 {
+    font-size: clamp(2.5rem, 5.6vw, 4.5rem);
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+  }
+  h2 {
+    font-size: clamp(1.625rem, 2.6vw, 2rem);
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+  }
+  h3 {
+    font-size: 1.1875rem;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+  }
   :focus-visible {
-    outline: 3px solid var(--color-focus);
+    outline: 3px solid var(--color-link);
     outline-offset: 3px;
-    border-radius: 4px;
   }
   button:not(:disabled), select, summary {
     cursor: pointer;
-  }
-  ::selection {
-    background: var(--color-bone);
-    color: var(--color-ground);
   }
 }
 
 @layer components {
   /*
-   * The lit plate: one red surface per page, marking where to look or
-   * act. It swaps the palette, so everything placed inside adapts by itself.
+   * Every surface is this tile. The corner is a squircle, which eases into the
+   * curve the way Apple's shapes do. Older browsers draw a normal round corner.
    */
-  .lit {
-    --color-ground: #cf121c;
-    --color-panel: #b50f18;
-    --color-raised: #a00c14;
-    --color-line: #ffffff4d;
-    --color-edge: #ffc9c0;
-    --color-bone: #fffaf0;
-    --color-muted: #ffeee6;
-    --color-critical: #dcff4a;
-    --color-high: #ffe58a;
-    --color-medium: #ffffff;
-    --color-low: #ffc9c0;
-    --color-ok: #dcff4a;
-    --color-accent: #dcff4a;
-    --color-focus: #dcff4a;
-    background: var(--color-ground);
+  .tile {
+    border-radius: 1.75rem;
+    background: var(--color-tile);
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+  }
+  @supports (corner-shape: squircle) {
+    .tile {
+      corner-shape: squircle;
+      border-radius: 2.5rem;
+    }
+  }
+  /* The one dark tile. It swaps the palette, so everything inside adapts by itself. */
+  .tile-dark {
+    --color-tile: #1d1d1f;
+    --color-line: #ffffff24;
+    --color-edge: #6f6e76;
+    --color-bone: #f5f5f7;
+    --color-muted: #a6a5ad;
+    --color-critical: #ff5147;
+    --color-high: #ffa033;
+    --color-medium: #7d9bff;
+    --color-low: #b9b8c0;
+    --color-link: #d6ff3f;
     color: var(--color-bone);
   }
-  /* The plate carries the clock's curve on one corner. */
-  .plate {
-    border-top-left-radius: 5rem;
+
+  /*
+   * The floating glass bar. The glass is a layer behind the content, because a
+   * backdrop filter on the bar itself would trap the fixed phone nav inside it.
+   */
+  .bar {
+    position: relative;
+    isolation: isolate;
+  }
+  .bar::before, .glass-nav::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: rgb(255 255 255 / 0.56);
+    backdrop-filter: blur(16px) saturate(1.9);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 8px 30px -8px rgb(0 0 0 / 0.16);
+  }
+  @supports not (backdrop-filter: blur(1px)) {
+    .bar::before, .glass-nav::before {
+      background: rgb(255 255 255 / 0.96);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .bar::before, .glass-nav::before {
+      background: #ffffff;
+    }
+  }
+  /* On wide screens the nav already sits inside the bar, so it needs no glass of its own. */
+  @media (min-width: 64rem) {
+    .glass-nav::before {
+      display: none;
+    }
   }
 
-  /* Shaped like a road sign: a plate with a line set just inside its edge. */
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-height: 2.75rem;
-    padding: 0.5rem 1.1rem 0.4rem;
-    border-radius: 0.6rem;
-    font-weight: 700;
+    padding: 0.5rem 1.375rem;
+    border-radius: 999px;
+    font-size: 1.0625rem;
     line-height: 1.2;
-    transition: background-color 120ms, box-shadow 120ms;
+    transition: background-color 160ms, opacity 160ms;
   }
   .btn:disabled {
-    opacity: 0.55;
+    opacity: 0.5;
     cursor: not-allowed;
   }
   .btn-primary {
-    background: var(--color-signal);
-    color: var(--color-ink);
-    box-shadow: inset 0 0 0 2px var(--color-ink), inset 0 0 0 4px var(--color-signal), inset 0 0 0 5.5px var(--color-ink);
+    background: var(--color-bone);
+    color: var(--color-tile);
   }
   .btn-primary:hover:not(:disabled) {
-    box-shadow: inset 0 0 0 4px var(--color-ink), inset 0 0 0 6px var(--color-signal), inset 0 0 0 7.5px var(--color-ink);
+    background: #3a3a3d;
   }
   .btn-plain {
-    box-shadow: inset 0 0 0 1.5px var(--color-edge);
-  }
-  .btn-plain:hover:not(:disabled) {
     background: var(--color-raised);
   }
-  .btn-quiet {
-    padding-inline: 0.6rem;
-    color: var(--color-muted);
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 4px;
+  .btn-plain:hover:not(:disabled) {
+    background: #e9e0ca;
   }
-  .btn-quiet:hover:not(:disabled) {
-    color: var(--color-bone);
+  .btn-quiet {
+    padding-inline: 0.25rem;
+    color: var(--color-link);
+  }
+  .btn-quiet:hover:not(:disabled), .textlink:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .textlink {
+    color: var(--color-link);
   }
   .field {
     min-height: 2.75rem;
     width: 100%;
-    padding: 0.5rem 0.75rem 0.4rem;
-    border-radius: 0.4rem;
-    background: var(--color-face);
-    border: 1.5px solid var(--color-edge);
+    padding: 0.5rem 1rem;
+    border-radius: 0.9rem;
+    background: var(--color-raised);
+    border: 1px solid transparent;
     color: var(--color-bone);
   }
-  .lit .field {
-    background: #fffaf0;
-    border-color: #fffaf0;
-    color: var(--color-ink);
+  select.field {
+    appearance: none;
+    padding-right: 2.75rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2366656c' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
   }
   .field::placeholder {
-    color: #6b6878;
-  }
-  .textlink {
-    text-decoration: underline;
-    text-decoration-color: var(--color-edge);
-    text-underline-offset: 4px;
-  }
-  .textlink:hover {
-    text-decoration-color: currentColor;
+    color: var(--color-muted);
   }
 }
 
-/* The hand only moves when the highest open score changes. */
-.dial-hand {
+/* The hands only move when the highest open score changes. */
+.clock-hand {
   transform-box: view-box;
-  transition: transform 1100ms cubic-bezier(0.3, 1.25, 0.5, 1);
+  transform-origin: center;
+  transition: transform 1100ms cubic-bezier(0.3, 1.2, 0.5, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {

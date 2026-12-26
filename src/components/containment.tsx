@@ -36,9 +36,9 @@ export function Containment({ incident, actions, role, autoContain, stillWorks }
   const canApprove = can(role, "containment.approve");
 
   return (
-    <section aria-labelledby="containment" className={`plate order-2 px-7 pt-10 pb-8 ${active ? "lit" : "bg-panel"}`}>
-      <h2 id="containment" className="text-2xl font-bold">{incident.status === "contained" ? "Locked down" : "Lock it down"}</h2>
-      <p className="mt-1 text-muted">
+    <section aria-labelledby="containment" className="tile order-2">
+      <h2 id="containment">{incident.status === "contained" ? "Locked down" : "Lock it down"}</h2>
+      <p className="mt-1.5 text-muted">
         {incident.status === "contained"
           ? "Every containment step is done, so this leak no longer pulls the clock towards midnight."
           : needsApproval
@@ -72,20 +72,20 @@ export function Containment({ incident, actions, role, autoContain, stillWorks }
         {actions.map((action) => (
           <li key={action.id} className="py-3.5">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="font-semibold">{ACTION_LABEL[action.type]}</span>
+              <span className="font-bold whitespace-nowrap">{ACTION_LABEL[action.type]}</span>
               <StatusText status={action.status} />
             </div>
             {!action.result && (
               <div className="flex items-center justify-between gap-3">
-                <p className="mt-1 text-sm text-muted">{action.type === "rotate_credential" && !stillWorks ? "Already changed after the leak. Doing it again is a precaution" : ACTION_HELP[action.type]}</p>
+                <p className="mt-1 text-[0.9375rem] text-muted">{action.type === "rotate_credential" && !stillWorks ? "Already changed after the leak. Doing it again is a precaution" : ACTION_HELP[action.type]}</p>
                 {active && canRequest && action.status === "recommended" && recommended > 1 && (
-                  <ActionForm action={requestActions} fields={{ incidentId: incident.id, actionId: action.id }} label={needsApproval ? "Request this" : "Run this"} busy="Sending" variant="quiet" describe={ACTION_LABEL[action.type]} buttonClassName="!min-h-9 !px-0 text-sm whitespace-nowrap" />
+                  <ActionForm action={requestActions} fields={{ incidentId: incident.id, actionId: action.id }} label={needsApproval ? "Request this" : "Run this"} busy="Sending" variant="quiet" describe={ACTION_LABEL[action.type]} buttonClassName="!min-h-9 !px-0 !text-[0.9375rem] whitespace-nowrap" />
                 )}
               </div>
             )}
-            {action.result && <p className="mt-1 text-sm text-muted">{action.result}</p>}
+            {action.result && <p className="mt-1 text-[0.9375rem] text-muted">{action.result}</p>}
             {action.requestedBy && (
-              <p className="mt-1 text-sm text-muted">
+              <p className="mt-1 text-[0.9375rem] text-muted">
                 Requested by {actorName(action.requestedBy)}
                 {action.approvedBy && `, approved by ${actorName(action.approvedBy)}`}
                 {action.attempts > 1 && `, ${action.attempts} attempts`}
@@ -135,7 +135,7 @@ const TONE: Record<ActionStatus, string> = {
 
 function StatusText({ status }: { status: ActionStatus }) {
   return (
-    <span className="whitespace-nowrap">
+    <span className="text-[0.9375rem] whitespace-nowrap text-muted">
       <svg width="18" height="18" viewBox="0 0 20 20" fill="none" strokeWidth="2.5" className={`mr-1.5 inline align-[-0.2em] ${TONE[status]}`} aria-hidden>
         <path d={MARK[status]} />
         {status === "pending_approval" && <circle cx="10" cy="10" r="8" strokeWidth="2" />}
