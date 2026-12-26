@@ -325,6 +325,7 @@ export async function triageIncident(
   actor: Actor,
   incidentId: number,
   status: IncidentStatus,
+  reason = "",
 ): Promise<void> {
   authorize(actor, "incident.triage");
   await db.transaction(async (tx) => {
@@ -334,6 +335,7 @@ export async function triageIncident(
       throw new UserError(`An incident that is ${incident.status} can't be moved to ${status}.`);
     }
     if (status === "dismissed") {
+      if (reason.trim().length < 5) throw new UserError("Say in a few words why this leak is safe to ignore.");
       if (incident.severity === "critical") authorize(actor, "incident.dismiss_critical");
       await withdraw(tx, await actionsWith(tx, incidentId, ["pending_approval"]));
     }
@@ -342,7 +344,7 @@ export async function triageIncident(
       actor: actor.id,
       action: "incident.status_changed",
       target: incident.identifier,
-      detail: `${incident.status} to ${status}`,
+      detail: `${incident.status} to ${status}${status === "dismissed" ? `. Reason: ${reason.trim()}` : ""}`,
       incidentId,
     });
   });

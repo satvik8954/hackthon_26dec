@@ -6,6 +6,7 @@ import { clockReading, Dial } from "@/components/dial";
 import { RecordField } from "@/components/record-field";
 import { SeverityGlyph, SeverityShape } from "@/components/severity";
 import { getDb } from "@/lib/db/client";
+import { leakHeadline, stillWorks } from "@/lib/domain/explain";
 import type { Severity } from "@/lib/domain/types";
 import { formatNumber, SEVERITY_LABEL } from "@/lib/format";
 import { getDashboard } from "@/lib/services/queries";
@@ -19,43 +20,61 @@ export default async function DashboardPage() {
     <>
       <section className="relative -mt-6 grid lg:mx-[calc(50%-50vw)] lg:min-h-[min(47.5rem,50vw)] lg:px-[max(2rem,calc(50vw-38rem))]">
         <div className="relative z-10 pt-8 lg:w-[46%] lg:self-center lg:py-10">
-          <h1 className="text-[clamp(3.5rem,8.4vw,9.5rem)] leading-[0.92] font-extrabold tracking-[-0.03em]">
-            {empty ? "Nothing leaked yet" : top ? clockReading(top.score) : "All clear"}
-          </h1>
-          <p className="mt-6 max-w-[40ch] text-lg text-muted">
-            {empty && "Simulate a breach to send 500 synthetic records through the pipeline and see which ones matter."}
-            {!empty && !top && "Every incident is contained or dismissed. The hand is back at nine o'clock."}
-            {top && (
-              <>
-                The hand rests on the worst open leak: <Link href={`/incidents/${top.id}`} className="textlink inline-block font-semibold text-bone">{top.identifier}</Link>
-                {top.serviceName && ` on ${top.serviceName}`}, scored {top.score} of 100. Contain it and the hand moves back.
-              </>
-            )}
-          </p>
+          {top ? (
+            <>
+              <h1 className="font-extrabold tracking-tight">
+                <span className="block text-[clamp(3.25rem,6.6vw,6rem)] leading-[0.95] tracking-[-0.03em]">{clockReading(top.score)}</span>
+                <span className="mt-3 block text-3xl sm:text-4xl">{leakHeadline(top.privilege, top.credentialType)}</span>
+              </h1>
+              <p className="mt-4 max-w-[44ch] text-lg text-muted">
+                <Link href={`/incidents/${top.id}`} className="textlink inline-block font-semibold text-bone">{top.identifier}</Link>
+                {top.serviceName && ` opens ${top.serviceName}`}{stillWorks(top.scoreBreakdown) ? `${top.serviceName ? "," : ""} and the stolen copy may still work.` : "."} Closer to midnight means more dangerous, not less time.
+              </p>
+            </>
+          ) : (
+            <>
+              <h1 className="max-w-[13ch] text-[clamp(2.75rem,5.2vw,5.5rem)] leading-[0.98] font-extrabold tracking-[-0.03em]">
+                {empty ? "Know when your company’s passwords leak" : "All clear"}
+              </h1>
+              <p className="mt-6 max-w-[46ch] text-lg text-muted">
+                {empty
+                  ? "Stolen logins are traded on the dark web long before the company finds out. LeakGuard searches those leaks for your accounts, ranks the dangerous ones and helps your security team lock them."
+                  : "Every leak has been locked down or dismissed, so the hand is as far from midnight as it goes."}
+              </p>
+            </>
+          )}
           <div className="mt-8 flex flex-wrap items-center gap-3">
-            <ActionForm action={simulate} label="Simulate breach" busy="Ingesting records" variant="primary" buttonClassName="!min-h-13 !px-6 text-lg" />
-            {top && <Link href={`/incidents/${top.id}`} className="btn btn-plain !min-h-13 !px-6 text-lg">Open the worst leak</Link>}
-            <ActionForm action={reset} label="Reset demo" busy="Resetting" variant="quiet" confirm="Reset the demo? This clears every record, incident and audit entry for everyone using this site." />
+            {top && <Link href={`/incidents/${top.id}`} className="btn btn-primary !min-h-13 !px-6 text-lg">Fix the worst leak</Link>}
+            <ActionForm action={simulate} label="Simulate breach" busy="Checking 500 records" variant={empty ? "primary" : "plain"} buttonClassName="!min-h-13 !px-6 text-lg" />
+            {!empty && <ActionForm action={reset} label="Reset demo" busy="Resetting" variant="quiet" confirm="Reset the demo? This clears every record, incident and audit entry for everyone using this site." />}
           </div>
+          {empty && <p className="mt-4 max-w-[46ch] text-muted">Try it on Acme, a made-up company. This sends in 500 fake leaked records.</p>}
+          {data.waiting > 0 && (
+            <p className="mt-5 text-lg">
+              <Link href="/incidents?status=waiting" className="textlink font-semibold">{data.waiting} {data.waiting === 1 ? "leak needs" : "leaks need"} an approver&apos;s yes</Link>
+            </p>
+          )}
         </div>
         <Dial incidents={data.activeIncidents} className="mt-8 -mr-5 w-[calc(100%+1.25rem)] lg:absolute lg:right-0 lg:bottom-0 lg:m-0 lg:w-[min(52rem,54vw)]" />
       </section>
+
+      {empty && <HowItWorks />}
 
       {!empty && (
         <>
           <section aria-labelledby="noise" className="mt-20">
             <h2 id="noise" className="text-4xl font-extrabold tracking-tight sm:text-5xl">
-              {data.noiseReduction?.toFixed(1)}% noise reduction
+              {formatNumber(data.rawTotal)} leaked records, {formatNumber(data.incidentTotal)} that matter
             </h2>
             <p className="mt-3 mb-8 max-w-[62ch] text-lg text-muted">
-              {formatNumber(data.rawTotal)} raw records came in and {formatNumber(data.incidentTotal)} unique incidents came out. Each mark below is one record, in the order it arrived{data.stream.length < data.rawTotal && ` (first ${formatNumber(data.stream.length)} shown)`}.
+              That is {data.noiseReduction?.toFixed(1)}% noise reduction. Each mark is one leaked record, in the order it arrived{data.stream.length < data.rawTotal && ` (first ${formatNumber(data.stream.length)} shown)`}. The large shapes are the leaks your team should see, and you can open them.
             </p>
             <RecordField marks={data.stream} />
             <ul className="mt-6 flex flex-wrap gap-x-10 gap-y-3 text-muted">
-              <Key count={data.incidentTotal} text="first sightings of an incident"><g transform="translate(10 10)"><SeverityShape severity="critical" r={7.5} /></g></Key>
-              <Key count={data.matched - data.incidentTotal} text="repeats, merged"><path d="M10 4v12" className="stroke-muted" strokeWidth="4" /></Key>
-              <Key count={data.valid - data.matched} text="not our accounts"><path d="M10 10h0" className="stroke-edge" strokeWidth="7" strokeLinecap="round" /></Key>
-              <Key count={data.rawTotal - data.valid} text="malformed, rejected"><path d="M5 5l10 10m0 -10l-10 10" className="stroke-edge" strokeWidth="3" /></Key>
+              <Key count={data.incidentTotal} text="real leaks of our accounts"><g transform="translate(10 10)"><SeverityShape severity="critical" r={7.5} /></g></Key>
+              <Key count={data.matched - data.incidentTotal} text="repeats of the same leak, merged"><path d="M10 4v12" className="stroke-muted" strokeWidth="4" /></Key>
+              <Key count={data.valid - data.matched} text="other companies’ accounts, ignored"><path d="M10 10h0" className="stroke-edge" strokeWidth="7" strokeLinecap="round" /></Key>
+              <Key count={data.rawTotal - data.valid} text="unreadable, skipped"><path d="M5 5l10 10m0 -10l-10 10" className="stroke-edge" strokeWidth="3" /></Key>
             </ul>
           </section>
 
@@ -64,14 +83,14 @@ export default async function DashboardPage() {
               <h2 id="severity" className="text-3xl font-extrabold tracking-tight">
                 {data.openCriticals === 0 ? "No open criticals" : `${data.openCriticals} open ${data.openCriticals === 1 ? "critical" : "criticals"}`}
               </h2>
-              <p className="mt-2 text-muted">Every incident by severity. Hollow ones are contained or dismissed.</p>
+              <p className="mt-2 text-muted">Every incident by severity. Hollow shapes are dealt with.</p>
               <ul className="mt-6">
                 {data.severities.map((row) => <SeverityRow key={row.severity} {...row} />)}
               </ul>
             </section>
 
             <section aria-labelledby="activity">
-              <h2 id="activity" className="text-3xl font-extrabold tracking-tight">Lately</h2>
+              <h2 id="activity" className="text-3xl font-extrabold tracking-tight">Recent activity</h2>
               <p className="mt-2 text-muted">The newest events. <Link href="/audit" className="textlink text-bone">Read the full audit log</Link></p>
               <EventGroups entries={data.activity} limit={4} />
             </section>
@@ -79,6 +98,28 @@ export default async function DashboardPage() {
         </>
       )}
     </>
+  );
+}
+
+const STEPS = [
+  { title: "Leaks come in", text: "Records from paste sites, forums and stolen password lists. Most belong to someone else." },
+  { title: "LeakGuard finds yours", text: "It keeps the accounts you watch, merges repeats and scores each leak from 0 to 100." },
+  { title: "Your team locks it down", text: "An analyst asks to replace the password and sign everyone out. For critical leaks, a second person approves." },
+];
+
+function HowItWorks() {
+  return (
+    <section aria-labelledby="how" className="mt-20">
+      <h2 id="how" className="text-3xl font-extrabold tracking-tight">How it works</h2>
+      <ol className="mt-6 grid gap-x-14 gap-y-8 md:grid-cols-3">
+        {STEPS.map(({ title, text }, index) => (
+          <li key={title} className="border-t-4 border-bone pt-4">
+            <h3 className="text-xl font-bold">{index + 1}. {title}</h3>
+            <p className="mt-2 text-muted">{text}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

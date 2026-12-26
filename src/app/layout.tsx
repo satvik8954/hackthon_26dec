@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   title: { default: "LeakGuard", template: "%s | LeakGuard" },
   description: "Early warning for exposed credentials. Matches leaked records to your people and services, ranks the risk and guides containment.",
 };
-export const viewport: Viewport = { themeColor: "#13208f" };
+export const viewport: Viewport = { themeColor: "#fff9ec" };
 
 // Every page shows live incident data, so nothing is prerendered.
 export const dynamic = "force-dynamic";
@@ -34,7 +34,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <Link href="/" className="flex items-center gap-2.5 text-xl font-extrabold">
                 <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden>
                   <path d="M3 23A20 20 0 0 1 23 3" fill="none" stroke="var(--color-bone)" strokeWidth="3" />
-                  <path d="M23 23L15.5 6.5" stroke="var(--color-signal)" strokeWidth="3" />
+                  <path d="M23 23L15.5 6.5" stroke="var(--color-critical)" strokeWidth="3" />
                 </svg>
                 LeakGuard
               </Link>

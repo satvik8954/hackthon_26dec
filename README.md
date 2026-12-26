@@ -1,6 +1,8 @@
 # LeakGuard
 
-An early warning system for exposed credentials. It takes noisy breach feeds, finds the few records that concern your organisation, explains how serious each one is, and guides the response.
+**Know when your company's passwords leak.** Stolen logins are traded on the dark web long before the company finds out. LeakGuard searches those leaks for your accounts, ranks the dangerous ones and helps your security team lock them.
+
+**Live demo:** https://hackthon-26dec.vercel.app
 
 Built for BrainWave Hackathon 2026, track TRK-02 (Threat Intelligence & Credential Defense).
 
@@ -20,11 +22,19 @@ A leaked credential lets an attacker sign in before anyone notices. Checking fee
 | Classify severity | A 0 to 100 score from four factors, stored with its reasons. |
 | Show privilege and service context | Role, privilege, MFA state, and the blast radius: every service the account can reach. |
 | Remove duplicates | One incident per leaked credential, enforced by a unique database constraint. |
-| Support containment | Rotate, invalidate sessions, enforce MFA, notify owner. Critical incidents need a second person to approve. |
+| Support containment | Rotate, invalidate sessions, enforce MFA, notify owner. Critical incidents need a second person to approve. Dismissing a leak needs a written reason. |
 
 The demo feed turns **500 raw records into 12 incidents (97.6% less noise)**. Every number on screen is calculated from the database, and a test asserts these ones.
 
-The dashboard borrows the Doomsday Clock. Each open incident sits on the last quarter hour at its score, and the hand rests on the worst. Contain it and the hand moves back.
+The dashboard borrows the Doomsday Clock. Each open leak sits on the last quarter hour at its score, and the hand rests on the worst. Closer to midnight means more dangerous, not less time. Lock the leak down and the hand moves back.
+
+### Try it in a minute
+
+1. **Simulate breach** sends 500 fake leaked records through the pipeline.
+2. **Fix the worst leak** opens the one critical incident: an admin's cloud key.
+3. **Request approval for all 4** as the Analyst.
+4. **Continue as Approver**, then **Approve and run all 4**.
+5. **See where the clock is now**, then read what happened in the **Audit log**.
 
 ![Incident detail](docs/incident.png)
 
@@ -143,7 +153,7 @@ If either variable is missing, the site says which one instead of failing.
 - One shared workspace. Everyone using a deployment sees the same data, and anyone can reset it.
 - No rate limiting on the public demo.
 - Freshness is scored when evidence arrives and is not recalculated as days pass.
-- Assets added later don't match older records, because unmatched records were redacted.
+- Watchlist entries added later don't match older records, because unmatched records were redacted.
 - Containment doesn't change the directory, since no real system was changed.
 - Changing `LEAKGUARD_HMAC_KEY` changes every fingerprint, so old and new sightings of one secret would no longer merge.
 - Imports accept reserved domains only, to keep real breach data out.

@@ -20,22 +20,22 @@ export function IncidentFilters({ values, services }: Props) {
   const filtered = Object.values(values).some(Boolean);
   return (
     <Form ref={form} action="/incidents" replace scroll={false} role="search" className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1.3fr_auto]">
-      <label className="block">
-        <span className="mb-1 block font-semibold">Search</span>
-        <input type="search" name="q" defaultValue={values.q} maxLength={100} placeholder="Account, role or service" className="field" />
-      </label>
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="more-filters" className="btn btn-plain sm:hidden">
+      <div className="flex items-end gap-2">
+        <label className="block flex-1">
+          <span className="mb-1 block font-semibold">Search</span>
+          <input type="search" name="q" defaultValue={values.q} maxLength={100} placeholder="Account, role or service" className="field" />
+        </label>
+        <button type="submit" className="btn btn-plain">Search</button>
+      </div>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-controls="more-filters" className="btn btn-quiet justify-self-start !px-0 sm:hidden">
         {open ? "Hide filters" : narrowed > 0 ? `Filters, ${narrowed} on` : "Filters"}
       </button>
       <div id="more-filters" className={open ? "contents" : "contents max-sm:hidden"}>
       <Select label="Severity" name="severity" value={values.severity} onChange={apply} options={SEVERITIES.map((s) => [s, SEVERITY_LABEL[s]])} />
-      <Select label="Status" name="status" value={values.status} onChange={apply} options={[["active", "Open or investigating"], ...INCIDENT_STATUSES.map((s): [string, string] => [s, STATUS_LABEL[s]])]} />
+      <Select label="Status" name="status" value={values.status} onChange={apply} options={[["waiting", "Needs approval"], ["active", "Open or investigating"], ...INCIDENT_STATUSES.map((s): [string, string] => [s, STATUS_LABEL[s]])]} />
       <Select label="Service" name="service" value={values.service} onChange={apply} options={services.map((s) => [String(s.id), s.name])} />
       </div>
-      <div className="flex items-center gap-2">
-        <button type="submit" className="btn btn-plain">Search</button>
-        {filtered && <Link href="/incidents" className="btn btn-quiet">Clear</Link>}
-      </div>
+      {filtered && <Link href="/incidents" className="btn btn-quiet justify-self-start !px-0">Clear</Link>}
     </Form>
   );
 }

@@ -49,14 +49,14 @@ function Title({ group }: { group: EventGroup }) {
 }
 
 const STEP_TEXT: Record<string, (count: number) => string> = {
-  "incident.created": (n) => (n === 1 ? "Created" : "Created by the pipeline"),
+  "incident.created": (n) => (n === 1 ? "Created" : "Found in the leaked records"),
   "containment.requested": (n) => `${n} requested`,
   "containment.approved": (n) => `${n} approved`,
   "containment.rejected": (n) => `${n} rejected`,
   "containment.retried": (n) => `${n} retried`,
   "containment.succeeded": (n) => `${n} succeeded`,
   "containment.failed": (n) => `${n} failed`,
-  "incident.contained": () => "Contained",
+  "incident.contained": () => "Locked down",
 };
 
 function Steps({ group }: { group: EventGroup }) {

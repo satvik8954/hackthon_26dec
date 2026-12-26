@@ -45,16 +45,16 @@ async function perform(work: (db: Database, actor: Actor) => Promise<ActionResul
 
 function describe(result: IngestResult): string {
   if (result.added === 0) {
-    return `All ${result.received} records were already stored, so no new incidents were created.`;
+    return `Same leak again: LeakGuard recognised all ${result.received} records, so it raised no duplicate alerts.`;
   }
-  return `${plural(result.added, "new record")} became ${plural(result.created, "new incident")}.`;
+  return `${result.added} leaked ${result.added === 1 ? "record" : "records"} checked. ${plural(result.created, "new incident")} found.`;
 }
 
 export async function switchRole(form: FormData): Promise<ActionResult> {
   const role = z.enum(ROLES).safeParse(form.get("role"));
   if (!role.success) return { ok: false, message: "Unknown role." };
   await setRole(role.data);
-  return { ok: true, message: `Now acting as ${role.data === "analyst" ? "Analyst" : "Approver"}.` };
+  return { ok: true, message: `You are now the ${role.data === "analyst" ? "Analyst" : "Approver"}.` };
 }
 
 export async function simulate(): Promise<ActionResult> {
@@ -64,7 +64,8 @@ export async function simulate(): Promise<ActionResult> {
 export async function reset(): Promise<ActionResult> {
   return perform(async (db, actor) => {
     await resetDemo(db, actor);
-    return "Demo reset. The starting assets are back and every record is cleared.";
+    await setRole("analyst"); // so the next person starts at the first step
+    return "Demo reset. You are the Analyst again.";
   });
 }
 
@@ -118,7 +119,8 @@ export async function retryAction(form: FormData): Promise<ActionResult> {
 export async function changeStatus(form: FormData): Promise<ActionResult> {
   return perform(async (db, actor) => {
     const status = z.enum(INCIDENT_STATUSES).parse(form.get("status"));
-    await triageIncident(db, actor, id.parse(form.get("incidentId")), status);
+    const reason = z.string().max(200).catch("").parse(form.get("reason") ?? "");
+    await triageIncident(db, actor, id.parse(form.get("incidentId")), status, reason);
     return `Incident is now ${status}.`;
   });
 }

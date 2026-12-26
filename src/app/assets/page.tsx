@@ -10,7 +10,7 @@ import { listAssets } from "@/lib/services/queries";
 import { isAutoContainOn } from "@/lib/services/shared";
 import { getActor } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Assets" };
+export const metadata: Metadata = { title: "Watchlist" };
 
 export default async function AssetsPage() {
   const db = await getDb();
@@ -20,12 +20,12 @@ export default async function AssetsPage() {
 
   return (
     <>
-      <h1 className="text-5xl font-extrabold tracking-tight sm:text-7xl">Assets</h1>
-      <p className="mt-3 text-lg text-muted">What we watch for. Records that match nothing here never become incidents.</p>
+      <h1 className="text-5xl font-extrabold tracking-tight sm:text-7xl">Watchlist</h1>
+      <p className="mt-3 text-lg text-muted">The domains and accounts LeakGuard looks for in every leak. Anything else is ignored.</p>
 
-      <section aria-labelledby="add" className="lit plate mt-10 px-7 pt-9 pb-7 sm:pl-16">
+      <section aria-labelledby="add" className="plate mt-10 bg-panel px-7 pt-9 pb-7 sm:pl-16">
         <h2 id="add" className="text-2xl font-extrabold">Watch something new</h2>
-        <ActionForm action={createAsset} label="Add asset" busy="Adding" variant="primary" className="mt-5 grid items-end gap-4 md:grid-cols-[13rem_1fr_auto]">
+        <ActionForm action={createAsset} label="Add to watchlist" busy="Adding" variant="primary" className="mt-5 grid items-end gap-4 md:grid-cols-[13rem_1fr_auto]">
           <label className="block">
             <span className="mb-1 block font-semibold">Type</span>
             <select name="kind" className="field">{ASSET_KINDS.map((kind) => <option key={kind} value={kind}>{ASSET_LABEL[kind]}</option>)}</select>
@@ -35,7 +35,7 @@ export default async function AssetsPage() {
             <input name="value" required maxLength={253} autoComplete="off" spellCheck={false} autoCapitalize="none" placeholder="globex.example" aria-describedby="value-hint" className="field" />
           </label>
         </ActionForm>
-        <p id="value-hint" className="mt-3 text-muted">Reserved domains only, such as globex.example or *@team.acme.example. Applies to records that arrive from now on.</p>
+        <p id="value-hint" className="mt-3 text-muted">This demo takes made-up domains only, such as globex.example or *@team.acme.example. It applies to leaks that arrive from now on.</p>
       </section>
 
       <section aria-labelledby="monitored" className="mt-14">
@@ -61,9 +61,9 @@ export default async function AssetsPage() {
 
       <div className="mt-20 grid gap-x-20 gap-y-14 md:grid-cols-2">
         <section aria-labelledby="import">
-          <h2 id="import" className="text-2xl font-extrabold">Bring your own feed</h2>
+          <h2 id="import" className="text-2xl font-extrabold">Import leaked records</h2>
           <p className="mt-2 max-w-[48ch] text-muted">
-            A CSV of synthetic records, up to 1,000. <a href="/sample-feed.csv" download className="textlink text-bone">Download a sample</a> to see the columns.
+            A CSV file of fake records, up to 1,000. <a href="/sample-feed.csv" download className="textlink text-bone">Download a sample</a> to see the columns.
           </p>
           <ActionForm action={importFeed} label="Import records" busy="Importing" className="mt-5 max-w-md space-y-4">
             <label className="block">
@@ -74,9 +74,9 @@ export default async function AssetsPage() {
         </section>
 
         <section aria-labelledby="policy">
-          <h2 id="policy" className="text-2xl font-extrabold">Automatic containment is {autoContain ? "on" : "off"}</h2>
+          <h2 id="policy" className="text-2xl font-extrabold">Automatic lockdown is {autoContain ? "on" : "off"}</h2>
           <p className="mt-2 max-w-[48ch] text-muted">
-            When on, new high, medium and low incidents are contained without waiting. Critical incidents always need an approver.
+            When on, new high, medium and low leaks are locked down (contained) without waiting. Critical ones always need an approver.
           </p>
           {canChangePolicy ? (
             <ActionForm action={changePolicy} fields={{ enabled: String(!autoContain) }} label={autoContain ? "Turn off" : "Turn on"} busy="Saving" className="mt-5" />

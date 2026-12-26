@@ -2,27 +2,35 @@
 
 @theme {
   --color-*: initial;
-  /* Royal blue, cream white, red, and one neon that only marks "act here". */
-  --color-ground: #13208f;
-  --color-panel: #1d2ca6;
-  --color-raised: #2b3cbd;
-  --color-line: #ffffff2e;
-  --color-edge: #8b98ee;
-  --color-bone: #fff8e8;
-  --color-muted: #cdd3fa;
-  --color-critical: #ff6a5a;
-  --color-high: #ffc53d;
-  --color-medium: #5fd0ff;
-  --color-low: #aab4ee;
-  --color-ok: #6df0a8;
+  /*
+   * Cream page and dark ink. Red marks what matters, neon marks the button to
+   * press, and royal blue is kept for small details. "bone" is always the text
+   * colour and "ground" the surface under it, whichever way round they are.
+   */
+  --color-ground: #fff9ec;
+  --color-panel: #f6edd9;
+  --color-raised: #ebdfc5;
+  --color-line: #17163a26;
+  --color-edge: #7a7468;
+  --color-bone: #17163a;
+  --color-muted: #55516b;
+  --color-critical: #d3161f;
+  --color-high: #d25a00;
+  --color-medium: #2348e0;
+  --color-low: #6b6878;
+  --color-ok: #0f6b3d;
+  --color-accent: #d3161f;
+  --color-focus: #2348e0;
   --color-signal: #d6ff3f;
+  --color-ink: #17163a;
+  --color-face: #ffffff;
   --font-sans: "Overpass Variable", system-ui, sans-serif;
   --font-mono: "Overpass Mono Variable", ui-monospace, monospace;
 }
 
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: light;
     background: var(--color-ground);
   }
   body {
@@ -37,7 +45,7 @@
     text-wrap: balance;
   }
   :focus-visible {
-    outline: 3px solid var(--color-signal);
+    outline: 3px solid var(--color-focus);
     outline-offset: 3px;
     border-radius: 4px;
   }
@@ -52,26 +60,26 @@
 
 @layer components {
   /*
-   * The lit plate: one cream surface per page, marking where to look or
+   * The lit plate: one red surface per page, marking where to look or
    * act. It swaps the palette, so everything placed inside adapts by itself.
    */
   .lit {
-    --color-ground: #fff8e8;
-    --color-panel: #f3ead3;
-    --color-raised: #e6dbbf;
-    --color-line: #111c7a30;
-    --color-edge: #6470b8;
-    --color-bone: #111c7a;
-    --color-muted: #46508f;
-    --color-critical: #d3161f;
-    --color-high: #955000;
-    --color-medium: #1f49d8;
-    --color-low: #5d668f;
-    --color-ok: #0f6b3d;
-    --color-signal: #d3161f;
+    --color-ground: #cf121c;
+    --color-panel: #b50f18;
+    --color-raised: #a00c14;
+    --color-line: #ffffff4d;
+    --color-edge: #ffc9c0;
+    --color-bone: #fffaf0;
+    --color-muted: #ffeee6;
+    --color-critical: #dcff4a;
+    --color-high: #ffe58a;
+    --color-medium: #ffffff;
+    --color-low: #ffc9c0;
+    --color-ok: #dcff4a;
+    --color-accent: #dcff4a;
+    --color-focus: #dcff4a;
     background: var(--color-ground);
     color: var(--color-bone);
-    color-scheme: light;
   }
   /* The plate carries the clock's curve on one corner. */
   .plate {
@@ -96,11 +104,11 @@
   }
   .btn-primary {
     background: var(--color-signal);
-    color: var(--color-ground);
-    box-shadow: inset 0 0 0 3px var(--color-signal), inset 0 0 0 4.5px var(--color-ground);
+    color: var(--color-ink);
+    box-shadow: inset 0 0 0 2px var(--color-ink), inset 0 0 0 4px var(--color-signal), inset 0 0 0 5.5px var(--color-ink);
   }
   .btn-primary:hover:not(:disabled) {
-    box-shadow: inset 0 0 0 3px var(--color-signal), inset 0 0 0 6px var(--color-ground);
+    box-shadow: inset 0 0 0 4px var(--color-ink), inset 0 0 0 6px var(--color-signal), inset 0 0 0 7.5px var(--color-ink);
   }
   .btn-plain {
     box-shadow: inset 0 0 0 1.5px var(--color-edge);
@@ -123,12 +131,17 @@
     width: 100%;
     padding: 0.5rem 0.75rem 0.4rem;
     border-radius: 0.4rem;
-    background: var(--color-ground);
+    background: var(--color-face);
     border: 1.5px solid var(--color-edge);
     color: var(--color-bone);
   }
+  .lit .field {
+    background: #fffaf0;
+    border-color: #fffaf0;
+    color: var(--color-ink);
+  }
   .field::placeholder {
-    color: var(--color-low);
+    color: #6b6878;
   }
   .textlink {
     text-decoration: underline;

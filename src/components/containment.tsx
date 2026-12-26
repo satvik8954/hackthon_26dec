@@ -1,7 +1,8 @@
-import { approveActions, rejectAction, requestActions, retryAction } from "@/app/actions";
+import Link from "next/link";
+import { approveActions, rejectAction, requestActions, retryAction, switchRole } from "@/app/actions";
 import { can, requiresApproval } from "@/lib/domain/containment";
 import { ACTIVE_STATUSES, type ActionStatus, type ActionType, type IncidentStatus, type Role, type Severity } from "@/lib/domain/types";
-import { ACTION_LABEL, ACTION_STATUS_LABEL, actorName } from "@/lib/format";
+import { ACTION_HELP, ACTION_LABEL, ACTION_STATUS_LABEL, actorName, ROLE_LABEL } from "@/lib/format";
 import { isStale } from "@/lib/services/containment";
 import { ActionForm } from "./action-form";
 
@@ -32,15 +33,15 @@ export function Containment({ incident, actions, role, autoContain }: Props) {
   const canApprove = can(role, "containment.approve");
 
   return (
-    <section aria-labelledby="containment" className="lit plate order-2 px-7 pt-10 pb-8">
-      <h2 id="containment" className="text-2xl font-bold">Containment</h2>
+    <section aria-labelledby="containment" className={`plate order-2 px-7 pt-10 pb-8 ${active ? "lit" : "bg-panel"}`}>
+      <h2 id="containment" className="text-2xl font-bold">{incident.status === "contained" ? "Locked down" : "Lock it down"}</h2>
       <p className="mt-1 text-muted">
-        Simulated connectors.{" "}
-        {incident.severity === "critical"
-          ? "Critical incidents always need an approver."
+        {incident.status === "contained"
+          ? "Every containment step is done, so this leak no longer pulls the clock towards midnight."
           : needsApproval
-            ? "An approver must sign off."
-            : "Policy lets this severity run without approval."}
+            ? `Containment takes two people: an analyst asks, then an approver says yes.${incident.severity === "critical" ? " Critical leaks always work this way." : ""}`
+            : "Policy lets this severity run without approval."}{" "}
+        Simulated: no real system is touched.
       </p>
 
       <ul className="mt-4 divide-y divide-line">
@@ -50,6 +51,7 @@ export function Containment({ incident, actions, role, autoContain }: Props) {
               <span className="font-semibold">{ACTION_LABEL[action.type]}</span>
               <StatusText status={action.status} />
             </div>
+            {!action.result && <p className="mt-1 text-sm text-muted">{ACTION_HELP[action.type]}</p>}
             {action.result && <p className="mt-1 text-sm text-muted">{action.result}</p>}
             {action.requestedBy && (
               <p className="mt-1 text-sm text-muted">
@@ -82,11 +84,26 @@ export function Containment({ incident, actions, role, autoContain }: Props) {
           {waiting > 0 && canApprove && (
             <ActionForm action={approveActions} fields={{ incidentId: incident.id }} label={waiting === 1 ? "Approve and run" : `Approve and run all ${waiting}`} busy="Running containment" variant="primary" buttonClassName="w-full" />
           )}
-          {waiting > 0 && !canApprove && <p className="text-muted">Waiting for an approver. Switch to Approver at the top of the page to sign off.</p>}
-          {recommended > 0 && !canRequest && <p className="text-muted">An analyst has to request {recommended === 1 ? "this action" : "these actions"} first, so nobody approves their own request.</p>}
+          {waiting > 0 && !canApprove && (
+            <Handover to="approver" text="Sent. A second person now has to say yes. In this demo, you can play them too." />
+          )}
+          {recommended > 0 && !canRequest && waiting === 0 && (
+            <Handover to="analyst" text="An analyst has to ask first, so nobody approves their own request." />
+          )}
         </div>
       )}
+      {incident.status === "contained" && <Link href="/" className="btn btn-primary mt-4 w-full">See where the clock is now</Link>}
     </section>
+  );
+}
+
+/** The other role's turn, with the demo switch right where the reader is looking. */
+function Handover({ to, text }: { to: Role; text: string }) {
+  return (
+    <>
+      <p className="text-muted">{text}</p>
+      <ActionForm action={switchRole} fields={{ role: to }} label={`Continue as ${ROLE_LABEL[to]}`} busy="Switching" variant="primary" buttonClassName="w-full" />
+    </>
   );
 }
 

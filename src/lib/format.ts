@@ -4,7 +4,7 @@ export const SEVERITY_LABEL: Record<Severity, string> = { critical: "Critical", 
 export const STATUS_LABEL: Record<IncidentStatus, string> = {
   open: "Open",
   investigating: "Investigating",
-  contained: "Contained",
+  contained: "Locked down",
   dismissed: "Dismissed",
 };
 export const CREDENTIAL_LABEL: Record<CredentialType, string> = {
@@ -19,11 +19,18 @@ export const ACTION_LABEL: Record<ActionType, string> = {
   enforce_mfa: "Enforce MFA",
   notify_owner: "Notify owner",
 };
+/** What each step achieves, for readers who don't know the term. */
+export const ACTION_HELP: Record<ActionType, string> = {
+  rotate_credential: "Swap in a new one, so the leaked copy is useless",
+  invalidate_sessions: "Sign out anyone using it right now",
+  enforce_mfa: "Require a second step at sign-in",
+  notify_owner: "Tell the account's owner what happened",
+};
 export const ACTION_STATUS_LABEL: Record<ActionStatus, string> = {
-  recommended: "Recommended",
+  recommended: "To do",
   pending_approval: "Waiting for approval",
   executing: "Running",
-  succeeded: "Succeeded",
+  succeeded: "Done",
   failed: "Failed",
 };
 export const ASSET_LABEL: Record<AssetKind, string> = {
@@ -36,7 +43,7 @@ export const ROLE_LABEL: Record<Role, string> = { analyst: "Analyst", approver: 
 export const EVENT_LABEL: Record<string, string> = {
   "feed.ingested": "Feed ingested",
   "incident.created": "Incident created",
-  "incident.contained": "Incident contained",
+  "incident.contained": "Locked down",
   "incident.status_changed": "Status changed",
   "containment.requested": "Containment requested",
   "containment.approved": "Containment approved",
@@ -53,7 +60,7 @@ export const EVENT_LABEL: Record<string, string> = {
 const ACTORS: Record<string, string> = {
   "demo-analyst": "Analyst",
   "demo-approver": "Approver",
-  pipeline: "Pipeline",
+  pipeline: "LeakGuard",
   connector: "Connector (simulated)",
   "policy:auto-contain": "Automatic policy",
 };

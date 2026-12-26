@@ -8,9 +8,9 @@ import type { CredentialType } from "../domain/types";
  */
 
 const SOURCES = [
-  "Paste mirror",
-  "Stealer log bundle",
-  "Combo list",
+  "Public paste site",
+  "Infected computer logs",
+  "Stolen password list",
   "Forum dump",
   "Chat channel relay",
   "Public code search",

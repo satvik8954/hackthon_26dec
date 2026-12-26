@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, inArray, lt, or, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, lt, or, sql, type SQL } from "drizzle-orm";
 import type { Database } from "../db/client";
 import {
   auditLog,
@@ -15,8 +15,14 @@ import { ACTIVE_STATUSES, SEVERITIES, type IncidentStatus, type Severity } from 
 
 const ACTIVE = [...ACTIVE_STATUSES];
 
+/** True when at least one containment action is waiting for an approver. */
+const WAITING = sql<boolean>`exists (
+  select 1 from ${containmentActions}
+  where ${containmentActions.incidentId} = ${incidents.id} and ${containmentActions.status} = 'pending_approval'
+)`;
+
 export async function getDashboard(db: Database) {
-  const [outcomes, bySeverity, activeIncidents, activity, stream] = await Promise.all([
+  const [outcomes, bySeverity, activeIncidents, activity, [{ total: waiting }], stream] = await Promise.all([
     db.select({ outcome: rawExposures.outcome, total: count() }).from(rawExposures).groupBy(rawExposures.outcome),
     db
       .select({ severity: incidents.severity, status: incidents.status, total: count() })
@@ -29,13 +35,19 @@ export async function getDashboard(db: Database) {
         score: incidents.score,
         severity: incidents.severity,
         serviceName: services.name,
+        credentialType: incidents.credentialType,
+        scoreBreakdown: incidents.scoreBreakdown,
+        privilege: identities.privilege,
+        waiting: WAITING,
       })
       .from(incidents)
       .leftJoin(services, eq(services.id, incidents.serviceId))
+      .leftJoin(identities, eq(identities.id, incidents.identityId))
       .where(inArray(incidents.status, ACTIVE))
       .orderBy(desc(incidents.score), asc(incidents.id))
       .limit(60),
     db.select().from(auditLog).orderBy(desc(auditLog.id)).limit(80),
+    db.select({ total: count() }).from(incidents).where(WAITING),
     db
       .select({ outcome: rawExposures.outcome, incidentId: incidents.id, severity: incidents.severity, identifier: incidents.identifier })
       .from(rawExposures)
@@ -66,7 +78,8 @@ export async function getDashboard(db: Database) {
     openCriticals: severities[0].active,
     severities,
     activeIncidents,
-    activity: activity,
+    activity,
+    waiting,
     stream: markFirstSightings(stream),
   };
 }
@@ -94,7 +107,7 @@ function markFirstSightings(
 export interface IncidentFilters {
   q?: string;
   severity?: Severity;
-  status?: IncidentStatus | "active";
+  status?: IncidentStatus | "active" | "waiting";
   service?: number;
 }
 
@@ -107,7 +120,8 @@ export async function listIncidents(db: Database, filters: IncidentFilters) {
     conditions.push(or(ilike(incidents.identifier, term), ilike(services.name, term), ilike(identities.role, term)));
   }
   if (filters.severity) conditions.push(eq(incidents.severity, filters.severity));
-  if (filters.status === "active") conditions.push(inArray(incidents.status, ACTIVE));
+  if (filters.status === "waiting") conditions.push(WAITING);
+  else if (filters.status === "active") conditions.push(inArray(incidents.status, ACTIVE));
   else if (filters.status) conditions.push(eq(incidents.status, filters.status));
   if (filters.service) conditions.push(eq(incidents.serviceId, filters.service));
 
@@ -124,13 +138,14 @@ export async function listIncidents(db: Database, filters: IncidentFilters) {
         severity: incidents.severity,
         status: incidents.status,
         lastSeen: incidents.lastSeen,
-        sourceCount: incidents.sourceCount,
+        waiting: WAITING,
       })
       .from(incidents)
       .leftJoin(services, eq(services.id, incidents.serviceId))
       .leftJoin(identities, eq(identities.id, incidents.identityId))
       .where(and(...conditions))
-      .orderBy(desc(incidents.score), asc(incidents.id))
+      // Leaks that still need work come before finished ones.
+      .orderBy(desc(inArray(incidents.status, ACTIVE)), desc(incidents.score), asc(incidents.id))
       .limit(INCIDENT_LIMIT),
     db.select({ total: count() }).from(incidents),
     db.select({ id: services.id, name: services.name }).from(services).orderBy(asc(services.name)),

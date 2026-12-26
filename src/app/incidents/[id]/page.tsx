@@ -12,8 +12,9 @@ import { SeverityGlyph, SeverityTag } from "@/components/severity";
 import { SourceTimeline } from "@/components/source-timeline";
 import { getDb } from "@/lib/db/client";
 import { can } from "@/lib/domain/containment";
+import { dangerSummary, leakHeadline } from "@/lib/domain/explain";
 import { SEVERITY_FLOOR, type ScoreFactor } from "@/lib/domain/score";
-import { SEVERITIES } from "@/lib/domain/types";
+import { ACTIVE_STATUSES, CRITICALITIES, SEVERITIES } from "@/lib/domain/types";
 import { CREDENTIAL_LABEL, formatDate, SEVERITY_LABEL, STATUS_LABEL } from "@/lib/format";
 import { getIncident } from "@/lib/services/queries";
 import { isAutoContainOn } from "@/lib/services/shared";
@@ -29,6 +30,8 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
   if (!detail) notFound();
   const { incident, identity, service, evidence, reachable, actions, history } = detail;
   const sample = evidence[0];
+  const active = ACTIVE_STATUSES.includes(incident.status);
+  const ranked = [...reachable].sort((a, b) => CRITICALITIES.indexOf(a.criticality) - CRITICALITIES.indexOf(b.criticality));
   const canDismiss = incident.severity !== "critical" || can(actor.role, "incident.dismiss_critical");
 
   return (
@@ -37,18 +40,30 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
       <header className="mt-2 flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
         <div className="min-w-0">
           <h1 className="text-4xl font-extrabold tracking-tight break-words sm:text-6xl"><Identifier value={incident.identifier} /></h1>
-          <p className="mt-2 text-lg text-muted">
+          <p className="mt-3 max-w-[52ch] text-xl font-semibold">
+            {active && `${leakHeadline(identity?.privilege ?? null, incident.credentialType)}. `}
+            {dangerSummary({ status: incident.status, credentialType: incident.credentialType, factors: incident.scoreBreakdown, reachable: identity ? ranked.map(({ name }) => name) : null })}
+          </p>
+          <p className="mt-2 text-muted">
             {CREDENTIAL_LABEL[incident.credentialType]} for {service?.name ?? incident.serviceHost ?? "an unknown service"}, found in {evidence.length} {evidence.length === 1 ? "record" : "records"} from {incident.sourceCount} {incident.sourceCount === 1 ? "source" : "sources"}
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
             <SeverityTag severity={incident.severity} />
-            <span className="font-semibold">{STATUS_LABEL[incident.status]}</span>
+            <span className="font-semibold">{actions.some((action) => action.status === "pending_approval") ? "Needs approval" : STATUS_LABEL[incident.status]}</span>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
           {incident.status === "open" && <ActionForm action={changeStatus} fields={{ incidentId: incident.id, status: "investigating" }} label="Start investigating" busy="Saving" />}
           {(incident.status === "open" || incident.status === "investigating") && canDismiss && (
-            <ActionForm action={changeStatus} fields={{ incidentId: incident.id, status: "dismissed" }} label="Dismiss" busy="Saving" variant="quiet" />
+            <details className="relative">
+              <summary className="btn btn-quiet list-none">Dismiss</summary>
+              <ActionForm action={changeStatus} fields={{ incidentId: incident.id, status: "dismissed" }} label="Dismiss this leak" busy="Saving" className="z-10 mt-2 w-72 max-w-[85vw] space-y-3 rounded-lg bg-raised p-4 sm:absolute sm:right-0">
+                <label className="block">
+                  <span className="mb-1 block font-semibold">Why is this safe to ignore?</span>
+                  <input name="reason" required minLength={5} maxLength={200} autoComplete="off" className="field" />
+                </label>
+              </ActionForm>
+            </details>
           )}
           {incident.status === "dismissed" && <ActionForm action={changeStatus} fields={{ incidentId: incident.id, status: "open" }} label="Reopen" busy="Saving" />}
         </div>
@@ -60,11 +75,11 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
           <ScoreBreakdown score={incident.score} factors={incident.scoreBreakdown} />
 
           <section aria-labelledby="blast" className="order-3">
-            <h2 id="blast" className="text-2xl font-bold">Blast radius</h2>
+            <h2 id="blast" className="text-2xl font-bold">What a thief could reach</h2>
             {identity ? (
               <>
                 <p className="mt-2 max-w-[65ch] text-muted">
-                  {identity.role}, {identity.privilege} access. MFA is {identity.mfaEnabled ? "on" : "off"}. Credential last changed {formatDate(identity.lastPasswordChange)}. Whoever holds it could reach {reachable.length} {reachable.length === 1 ? "service" : "services"}.
+                  {identity.role}, {identity.privilege} access. MFA is {identity.mfaEnabled ? "on" : "off"}. Credential last changed {formatDate(identity.lastPasswordChange)}. This is the blast radius: {reachable.length} {reachable.length === 1 ? "service" : "services"} this account can open.
                 </p>
                 <BlastRadius identifier={incident.identifier} leakedServiceId={incident.serviceId} services={reachable} />
               </>
@@ -81,12 +96,12 @@ export default async function IncidentPage({ params }: PageProps<"/incidents/[id
                 <dd className="font-mono text-lg">{sample?.maskedSecret}</dd>
               </div>
               <div className="min-w-0">
-                <dt className="text-muted">HMAC fingerprint</dt>
+                <dt className="text-muted">Fingerprint (HMAC)</dt>
                 <dd className="font-mono text-lg break-all">{sample?.fingerprint?.slice(0, 16)}<span aria-hidden>…</span></dd>
               </div>
             </dl>
-            <p className="mt-3 max-w-[65ch] text-muted">Only this preview and the keyed fingerprint are stored. The full secret is discarded during ingest.</p>
-            <h3 className="mt-8 text-lg font-bold">When each source had it</h3>
+            <p className="mt-3 max-w-[65ch] text-muted">LeakGuard never stores the full secret. The fingerprint is a one-way code that spots the same leak again without revealing it.</p>
+            <h3 className="mt-8 text-lg font-bold">Where and when it was seen</h3>
             <SourceTimeline evidence={evidence} />
           </section>
         </div>

@@ -193,9 +193,10 @@ describe("triage, assets and audit", () => {
   it("lets only an approver dismiss a critical incident", async () => {
     await simulateBreach(db, analyst, options);
     const [critical] = await bySeverity("critical");
-    await expect(triageIncident(db, analyst, critical.id, "dismissed")).rejects.toThrow(PermissionError);
+    await expect(triageIncident(db, analyst, critical.id, "dismissed", "Test key")).rejects.toThrow(PermissionError);
     await expect(triageIncident(db, approver, critical.id, "contained")).rejects.toThrow(UserError);
-    await triageIncident(db, approver, critical.id, "dismissed");
+    await expect(triageIncident(db, approver, critical.id, "dismissed")).rejects.toThrow("safe to ignore");
+    await triageIncident(db, approver, critical.id, "dismissed", "Test key");
     await expect(requestContainment(db, analyst, critical.id)).rejects.toThrow(UserError);
   });
 

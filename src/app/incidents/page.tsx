@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Incidents" };
 const filterSchema = z.object({
   q: z.string().trim().max(100).optional().catch(undefined),
   severity: z.enum(SEVERITIES).optional().catch(undefined),
-  status: z.enum(["active", ...INCIDENT_STATUSES]).optional().catch(undefined),
+  status: z.enum(["active", "waiting", ...INCIDENT_STATUSES]).optional().catch(undefined),
   service: z.coerce.number().int().positive().max(2_147_483_647).optional().catch(undefined),
 });
 
@@ -37,12 +37,12 @@ export default async function IncidentsPage({ searchParams }: PageProps<"/incide
   return (
     <>
       <h1 className="text-5xl font-extrabold tracking-tight sm:text-7xl">Incidents</h1>
-      <p className="mt-3 mb-8 text-lg text-muted">One for each leaked credential, highest score first.</p>
+      <p className="mt-3 mb-8 text-lg text-muted">Each row is one leaked password or key. The red row is the most dangerous one still open.</p>
       <IncidentFilters key={JSON.stringify(values)} values={values} services={serviceOptions} />
 
       {total === 0 ? (
-        <Empty title="No incidents yet" text="Simulate a breach to send synthetic records through the pipeline.">
-          <ActionForm action={simulate} label="Simulate breach" busy="Ingesting records" variant="primary" />
+        <Empty title="No incidents yet" text="Simulate a breach to send in 500 fake leaked records.">
+          <ActionForm action={simulate} label="Simulate breach" busy="Checking 500 records" variant="primary" />
         </Empty>
       ) : rows.length === 0 ? (
         <Empty title="Nothing matches these filters" text={`${total} incidents are hidden. Loosen a filter or clear them all.`}>
@@ -61,7 +61,7 @@ export default async function IncidentsPage({ searchParams }: PageProps<"/incide
             </thead>
             <tbody className="block lg:table-row-group">
               {rows.map((row) => (
-                <tr key={row.id} className={`relative flex flex-wrap items-center gap-x-5 gap-y-1 px-4 py-4 lg:table-row lg:p-0 [&>td]:lg:py-3 [&>td]:lg:pr-5 ${row.id === lit ? "lit max-lg:rounded-tl-[2.5rem] max-lg:pl-8" : "hover:bg-panel"}`}>
+                <tr key={row.id} className={`relative flex flex-wrap items-center gap-x-5 gap-y-1 px-4 py-4 lg:table-row lg:p-0 [&>td]:lg:py-3 [&>td]:lg:pr-5 ${row.id === lit ? "lit " : "hover:bg-panel"}`}>
                   <td className="w-16 text-4xl leading-none font-extrabold tracking-tight lg:w-24 lg:pl-4">{row.score}</td>
                   <td className="min-w-0 flex-1 lg:!pr-8">
                     <span className="relative block h-7">
@@ -77,7 +77,7 @@ export default async function IncidentsPage({ searchParams }: PageProps<"/incide
                   <td>{row.serviceName ?? row.serviceHost ?? "Unknown"}</td>
                   <td>{CREDENTIAL_LABEL[row.credentialType]}</td>
                   <td className="whitespace-nowrap">{formatDate(row.lastSeen)}</td>
-                  <td className="font-semibold">{STATUS_LABEL[row.status]}</td>
+                  <td className="font-semibold whitespace-nowrap">{row.waiting ? "Needs approval" : STATUS_LABEL[row.status]}</td>
                 </tr>
               ))}
             </tbody>
