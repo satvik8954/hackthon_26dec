@@ -1,0 +1,5 @@
+source,record_id,identifier,credential_type,secret,service,leaked_at
+Paste mirror,sample-1,Omar.Haddad+promo@ACME.example,password,b4-fake-sample-value-k8wd,crm.acme.example,2026-12-22
+Forum dump,sample-2,omar.haddad@acme.example,password,b4-fake-sample-value-k8wd,https://crm.acme.example/login,2026-12-24
+Combo list,sample-3,omar.haddad@notacme.example,password,p9-fake-sample-value-r2mx,crm.notacme.example,2026-12-24
+Public code search,sample-4,github:acme-org/ci-runner,api_key,h6-fake-sample-value-t5vc,git.acme.example,2026-12-25

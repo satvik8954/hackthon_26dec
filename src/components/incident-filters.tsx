@@ -1,0 +1,46 @@
+"use client";
+
+import Form from "next/form";
+import Link from "next/link";
+import { useRef } from "react";
+import { INCIDENT_STATUSES, SEVERITIES } from "@/lib/domain/types";
+import { SEVERITY_LABEL, STATUS_LABEL } from "@/lib/format";
+
+interface Props {
+  values: { q: string; severity: string; status: string; service: string };
+  services: { id: number; name: string }[];
+}
+
+/** A plain GET form, so filters live in the URL and can be shared or bookmarked. */
+export function IncidentFilters({ values, services }: Props) {
+  const form = useRef<HTMLFormElement>(null);
+  const apply = () => form.current?.requestSubmit();
+  const filtered = Object.values(values).some(Boolean);
+  return (
+    <Form ref={form} action="/incidents" replace scroll={false} role="search" className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1.3fr_auto]">
+      <label className="block">
+        <span className="mb-1 block font-semibold">Search</span>
+        <input type="search" name="q" defaultValue={values.q} maxLength={100} placeholder="Account, role or service" className="field" />
+      </label>
+      <Select label="Severity" name="severity" value={values.severity} onChange={apply} options={SEVERITIES.map((s) => [s, SEVERITY_LABEL[s]])} />
+      <Select label="Status" name="status" value={values.status} onChange={apply} options={[["active", "Open or investigating"], ...INCIDENT_STATUSES.map((s): [string, string] => [s, STATUS_LABEL[s]])]} />
+      <Select label="Service" name="service" value={values.service} onChange={apply} options={services.map((s) => [String(s.id), s.name])} />
+      <div className="flex items-center gap-2">
+        <button type="submit" className="btn btn-plain">Search</button>
+        {filtered && <Link href="/incidents" className="btn btn-quiet">Clear</Link>}
+      </div>
+    </Form>
+  );
+}
+
+function Select({ label, name, value, options, onChange }: { label: string; name: string; value: string; options: [string, string][]; onChange: () => void }) {
+  return (
+    <label className="block">
+      <span className="mb-1 block font-semibold">{label}</span>
+      <select name={name} defaultValue={value} onChange={onChange} className="field">
+        <option value="">All</option>
+        {options.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+      </select>
+    </label>
+  );
+}

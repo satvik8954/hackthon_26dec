@@ -1,0 +1,48 @@
+import Link from "next/link";
+import type { StreamMark } from "@/lib/services/queries";
+import { SeverityShape } from "./severity";
+
+const COLUMNS = 50;
+const CELL = 24;
+
+/**
+ * Every stored record, in the order it arrived, left to right. Noise is a
+ * speck. The record that first revealed an incident gets its severity shape.
+ */
+export function RecordField({ marks }: { marks: StreamMark[] }) {
+  const rows = Math.ceil(marks.length / COLUMNS);
+  const place = (index: number) => ({
+    x: (index % COLUMNS) * CELL + CELL / 2,
+    y: Math.floor(index / COLUMNS) * CELL + CELL / 2,
+  });
+  // One path per kind keeps hundreds of specks down to three elements.
+  const specks = { unmatched: "", repeat: "", rejected: "" };
+  marks.forEach((mark, index) => {
+    if (mark.kind === "incident") return;
+    const { x, y } = place(index);
+    if (mark.kind === "unmatched") specks.unmatched += `M${x} ${y}h0`;
+    if (mark.kind === "repeat") specks.repeat += `M${x} ${y - 5}v10`;
+    if (mark.kind === "rejected") specks.rejected += `M${x - 4} ${y - 4}l8 8m0 -8l-8 8`;
+  });
+
+  return (
+    <svg viewBox={`0 0 ${COLUMNS * CELL} ${rows * CELL}`} className="w-full" role="group" aria-label={`${marks.length} records in arrival order, with the first sighting of each incident highlighted.`}>
+      <path d={specks.unmatched} className="stroke-edge" strokeWidth={4.5} strokeLinecap="round" fill="none" aria-hidden />
+      <path d={specks.repeat} className="stroke-muted" strokeWidth={3} fill="none" aria-hidden />
+      <path d={specks.rejected} className="stroke-edge" strokeWidth={2.5} fill="none" aria-hidden />
+      {marks.map((mark, index) => {
+        if (mark.kind !== "incident") return null;
+        const { x, y } = place(index);
+        return (
+          <Link key={mark.id} href={`/incidents/${mark.id}`} aria-label={`Record ${index + 1} revealed ${mark.identifier}, ${mark.severity}`} className="group">
+            <g transform={`translate(${x} ${y})`}>
+              <title>{`Record ${index + 1}: ${mark.identifier}`}</title>
+              <circle r={16} fill="transparent" />
+              <SeverityShape severity={mark.severity} r={11} strokeWidth={3} className="stroke-ground group-hover:stroke-bone" />
+            </g>
+          </Link>
+        );
+      })}
+    </svg>
+  );
+}

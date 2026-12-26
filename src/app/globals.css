@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-ground: #1b2725;
+  --color-panel: #22302e;
+  --color-raised: #2e3f3c;
+  --color-line: #45595494;
+  --color-edge: #6f8780;
+  --color-bone: #ede7d6;
+  --color-muted: #b1beb5;
+  --color-critical: #e4684a;
+  --color-high: #e0ae45;
+  --color-medium: #4f9ccb;
+  --color-low: #93a39b;
+  --color-ok: #8fc2a0;
+  --font-sans: "Overpass Variable", system-ui, sans-serif;
+  --font-mono: "Overpass Mono Variable", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-ground);
+  }
+  body {
+    overflow-x: clip;
+    color: var(--color-bone);
+    font-size: 1rem;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+  }
+  h1, h2, h3 {
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-high);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  button:not(:disabled), select, summary {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--color-bone);
+    color: var(--color-ground);
+  }
+}
+
+@layer components {
+  /*
+   * The lit plate: one cream enamel surface per page, marking where to look or
+   * act. It swaps the palette, so everything placed inside adapts by itself.
+   */
+  .lit {
+    --color-ground: #ede7d6;
+    --color-panel: #e2dbc6;
+    --color-raised: #d6ceb6;
+    --color-line: #1b272533;
+    --color-edge: #66756e;
+    --color-bone: #1b2725;
+    --color-muted: #48574f;
+    --color-critical: #b93a1b;
+    --color-high: #8f5d00;
+    --color-medium: #1f6694;
+    --color-low: #5a6962;
+    --color-ok: #2a6e44;
+    background: var(--color-ground);
+    color: var(--color-bone);
+    color-scheme: light;
+  }
+  /* The plate carries the clock's curve on one corner. */
+  .plate {
+    border-top-left-radius: 5rem;
+  }
+
+  /* Shaped like a road sign: a plate with a line set just inside its edge. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.1rem 0.4rem;
+    border-radius: 0.6rem;
+    font-weight: 700;
+    line-height: 1.2;
+    transition: background-color 120ms, box-shadow 120ms;
+  }
+  .btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--color-bone);
+    color: var(--color-ground);
+    box-shadow: inset 0 0 0 3px var(--color-bone), inset 0 0 0 4.5px var(--color-ground);
+  }
+  .btn-primary:hover:not(:disabled) {
+    box-shadow: inset 0 0 0 3px var(--color-bone), inset 0 0 0 6px var(--color-ground);
+  }
+  .btn-plain {
+    box-shadow: inset 0 0 0 1.5px var(--color-edge);
+  }
+  .btn-plain:hover:not(:disabled) {
+    background: var(--color-raised);
+  }
+  .btn-quiet {
+    padding-inline: 0.6rem;
+    color: var(--color-muted);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .btn-quiet:hover:not(:disabled) {
+    color: var(--color-bone);
+  }
+  .field {
+    min-height: 2.75rem;
+    width: 100%;
+    padding: 0.5rem 0.75rem 0.4rem;
+    border-radius: 0.4rem;
+    background: var(--color-ground);
+    border: 1.5px solid var(--color-edge);
+    color: var(--color-bone);
+  }
+  .field::placeholder {
+    color: var(--color-low);
+  }
+  .textlink {
+    text-decoration: underline;
+    text-decoration-color: var(--color-edge);
+    text-underline-offset: 4px;
+  }
+  .textlink:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+/* The hand only moves when the highest open score changes. */
+.dial-hand {
+  transform-box: view-box;
+  transition: transform 1100ms cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

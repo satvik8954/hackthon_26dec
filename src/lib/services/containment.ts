@@ -1,0 +1,344 @@
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import type { Database, Executor } from "../db/client";
+import { containmentActions, incidents, services, settings } from "../db/schema";
+import { canApprove, POLICY_ACTOR, requiresApproval } from "../domain/containment";
+import { ACTIVE_STATUSES, type Actor, type ActionType, type IncidentStatus } from "../domain/types";
+import { connectors } from "./connectors";
+import { PermissionError, UserError } from "./errors";
+import { audit, authorize, isAutoContainOn } from "./shared";
+
+type Action = typeof containmentActions.$inferSelect;
+type Incident = typeof incidents.$inferSelect;
+
+/** An action still "executing" after this long lost its worker, so it may be claimed again. */
+const STALE_MS = 60_000;
+
+const ACTION_NAMES: Record<ActionType, string> = {
+  rotate_credential: "Rotate credential",
+  invalidate_sessions: "Invalidate sessions",
+  enforce_mfa: "Enforce MFA",
+  notify_owner: "Notify owner",
+};
+
+const target = (action: Action, incident: Incident) => `${ACTION_NAMES[action.type]} for ${incident.identifier}`;
+
+/** Locks the incident row, so approval rules are checked against a severity that cannot shift underneath. */
+async function loadIncident(tx: Executor, incidentId: number): Promise<Incident> {
+  const [incident] = await tx.select().from(incidents).where(eq(incidents.id, incidentId)).for("update");
+  if (!incident) throw new UserError("That incident no longer exists. The demo may have been reset.");
+  return incident;
+}
+
+function assertActive(incident: Incident): void {
+  if (!ACTIVE_STATUSES.includes(incident.status)) {
+    throw new UserError(`This incident is ${incident.status}, so containment can't be changed.`);
+  }
+}
+
+const actionsWith = (tx: Executor, incidentId: number, statuses: Action["status"][], actionIds?: number[]) =>
+  tx
+    .select()
+    .from(containmentActions)
+    .where(
+      and(
+        eq(containmentActions.incidentId, incidentId),
+        inArray(containmentActions.status, statuses),
+        actionIds ? inArray(containmentActions.id, actionIds) : undefined,
+      ),
+    )
+    .orderBy(asc(containmentActions.id));
+
+/**
+ * Analyst asks for the recommended actions. They either wait for an approver
+ * or, on a non-critical incident with the policy on, run straight away.
+ * Omit actionIds to request everything that is still only recommended.
+ */
+export async function requestContainment(
+  db: Database,
+  actor: Actor,
+  incidentId: number,
+  actionIds?: number[],
+): Promise<{ requested: number; ran: boolean }> {
+  authorize(actor, "containment.request");
+
+  const { requested, claimed } = await db.transaction(async (tx) => {
+    const incident = await loadIncident(tx, incidentId);
+    assertActive(incident);
+    const needsApproval = requiresApproval(incident.severity, await isAutoContainOn(tx));
+    const pending = await actionsWith(tx, incidentId, ["recommended"], actionIds);
+
+    await submit(tx, pending, actor.id);
+    await audit(
+      tx,
+      pending.map((action) => ({
+        actor: actor.id,
+        action: "containment.requested",
+        target: target(action, incident),
+        detail: needsApproval ? "Waiting for an approver" : "Allowed by policy without approval",
+        incidentId,
+      })),
+    );
+    if (pending.length > 0 && incident.status === "open") {
+      await tx.update(incidents).set({ status: "investigating" }).where(eq(incidents.id, incidentId));
+    }
+    return { requested: pending.length, claimed: needsApproval ? [] : await claim(tx, pending, POLICY_ACTOR) };
+  });
+
+  for (const action of claimed) await run(db, action);
+  return { requested, ran: claimed.length > 0 };
+}
+
+/** Approver signs off. Omit actionIds to approve everything waiting on the incident. */
+export async function approveContainment(
+  db: Database,
+  actor: Actor,
+  incidentId: number,
+  actionIds?: number[],
+): Promise<{ succeeded: number; failed: number }> {
+  authorize(actor, "containment.approve");
+
+  const approved = await db.transaction(async (tx) => {
+    const incident = await loadIncident(tx, incidentId);
+    assertActive(incident);
+    const waiting = await actionsWith(tx, incidentId, ["pending_approval"], actionIds);
+    for (const action of waiting) {
+      if (!canApprove(actor, action.requestedBy)) {
+        throw new PermissionError("You can't approve an action you requested yourself.");
+      }
+    }
+    await audit(
+      tx,
+      waiting.map((action) => ({
+        actor: actor.id,
+        action: "containment.approved",
+        target: target(action, incident),
+        detail: `Requested by ${action.requestedBy}`,
+        incidentId,
+      })),
+    );
+    return claim(tx, waiting, actor.id);
+  });
+
+  const tally = { succeeded: 0, failed: 0 };
+  for (const action of approved) tally[await run(db, action)]++;
+  return tally;
+}
+
+/** Sends a waiting action back to recommended. */
+export async function rejectContainment(db: Database, actor: Actor, incidentId: number, actionId: number): Promise<void> {
+  authorize(actor, "containment.approve");
+  await db.transaction(async (tx) => {
+    const incident = await loadIncident(tx, incidentId);
+    const [action] = await actionsWith(tx, incidentId, ["pending_approval"], [actionId]);
+    if (!action) throw new UserError("That action is no longer waiting for approval.");
+    await withdraw(tx, [action]);
+    await audit(tx, {
+      actor: actor.id,
+      action: "containment.rejected",
+      target: target(action, incident),
+      detail: `Requested by ${action.requestedBy}`,
+      incidentId,
+    });
+  });
+}
+
+async function withdraw(tx: Executor, actions: Action[]): Promise<void> {
+  if (actions.length === 0) return;
+  await tx
+    .update(containmentActions)
+    .set({ status: "recommended", requestedBy: null, updatedAt: new Date() })
+    .where(inArray(containmentActions.id, actions.map((action) => action.id)));
+}
+
+/** The original approval still stands, so a retry does not need a second one. */
+export async function retryContainment(
+  db: Database,
+  actor: Actor,
+  incidentId: number,
+  actionId: number,
+): Promise<"succeeded" | "failed"> {
+  authorize(actor, "containment.retry");
+  const action = await db.transaction(async (tx) => {
+    const incident = await loadIncident(tx, incidentId);
+    assertActive(incident);
+    const [found] = await actionsWith(tx, incidentId, ["failed", "executing"], [actionId]);
+    if (!found) throw new UserError("That action has nothing to retry.");
+    if (found.status === "executing" && !isStale(found)) throw new UserError("That action is still running.");
+    await audit(tx, {
+      actor: actor.id,
+      action: "containment.retried",
+      target: target(found, incident),
+      detail: `Attempt ${found.attempts + 1}`,
+      incidentId,
+    });
+    const [claimed] = await claim(tx, [found], found.approvedBy!);
+    return claimed;
+  });
+  return run(db, action);
+}
+
+/** True when the worker that was running this action has gone away. */
+export function isStale(action: { updatedAt: Date }): boolean {
+  return Date.now() - action.updatedAt.getTime() > STALE_MS;
+}
+
+async function submit(tx: Executor, actions: Action[], requestedBy: string): Promise<void> {
+  if (actions.length === 0) return;
+  await tx
+    .update(containmentActions)
+    .set({ status: "pending_approval", requestedBy, result: null, updatedAt: new Date() })
+    .where(inArray(containmentActions.id, actions.map((action) => action.id)));
+}
+
+/**
+ * Moves actions to "executing". Always called while the incident row is
+ * locked, so a double click or a second approver finds nothing left to claim.
+ */
+async function claim(tx: Executor, actions: Action[], approvedBy: string): Promise<Action[]> {
+  if (actions.length === 0) return [];
+  return tx
+    .update(containmentActions)
+    .set({ status: "executing", approvedBy, attempts: sql`${containmentActions.attempts} + 1`, updatedAt: new Date() })
+    .where(inArray(containmentActions.id, actions.map((action) => action.id)))
+    .returning();
+}
+
+/**
+ * Calls the connector for a claimed action and records the outcome. The call
+ * happens outside any transaction, so a slow provider never holds a lock.
+ */
+async function run(db: Database, action: Action): Promise<"succeeded" | "failed"> {
+  const [row] = await db
+    .select({ incident: incidents, serviceName: services.name })
+    .from(incidents)
+    .leftJoin(services, eq(services.id, incidents.serviceId))
+    .where(eq(incidents.id, action.incidentId));
+
+  let result: { ok: boolean; message: string };
+  try {
+    result = await connectors[action.type]({
+      idempotencyKey: `containment-${action.id}`,
+      identifier: row.incident.identifier,
+      serviceName: row.serviceName ?? row.incident.serviceHost ?? "an unknown service",
+      serviceHost: row.incident.serviceHost,
+      attempt: action.attempts,
+    });
+  } catch (error) {
+    console.error("connector threw", { actionId: action.id, type: action.type, error });
+    result = { ok: false, message: "The connector stopped unexpectedly" };
+  }
+
+  const status = result.ok ? "succeeded" : "failed";
+  await db.transaction(async (tx) => {
+    const incident = await loadIncident(tx, action.incidentId);
+    const recorded = await tx
+      .update(containmentActions)
+      .set({ status, result: result.message, updatedAt: new Date() })
+      // Ignore a late answer if a newer attempt has taken over.
+      .where(and(eq(containmentActions.id, action.id), eq(containmentActions.attempts, action.attempts)))
+      .returning({ id: containmentActions.id });
+    if (recorded.length === 0) return;
+    await audit(tx, {
+      actor: "connector",
+      action: `containment.${status}`,
+      target: target(action, incident),
+      detail: result.message,
+      incidentId: incident.id,
+    });
+
+    const [unfinished] = await tx
+      .select({ id: containmentActions.id })
+      .from(containmentActions)
+      .where(and(eq(containmentActions.incidentId, incident.id), ne(containmentActions.status, "succeeded")))
+      .limit(1);
+    if (!unfinished) {
+      await tx.update(incidents).set({ status: "contained" }).where(eq(incidents.id, incident.id));
+      await audit(tx, {
+        actor: "pipeline",
+        action: "incident.contained",
+        target: incident.identifier,
+        detail: "Every containment action succeeded",
+        incidentId: incident.id,
+      });
+    }
+  });
+  return status;
+}
+
+/** Called after ingest for new incidents the policy allows to run on their own. */
+export async function runAutomatically(db: Database, incidentIds: number[]): Promise<void> {
+  for (const incidentId of incidentIds) {
+    const claimed = await db.transaction(async (tx) => {
+      const incident = await loadIncident(tx, incidentId);
+      if (requiresApproval(incident.severity, await isAutoContainOn(tx))) return [];
+      const actions = await actionsWith(tx, incidentId, ["recommended"]);
+      await submit(tx, actions, "pipeline");
+      await audit(
+        tx,
+        actions.map((action) => ({
+          actor: POLICY_ACTOR,
+          action: "containment.requested",
+          target: target(action, incident),
+          detail: "Allowed by policy without approval",
+          incidentId,
+        })),
+      );
+      return claim(tx, actions, POLICY_ACTOR);
+    });
+    for (const action of claimed) await run(db, action);
+  }
+}
+
+const TRIAGE: Record<IncidentStatus, readonly IncidentStatus[]> = {
+  open: ["investigating", "dismissed"],
+  investigating: ["open", "dismissed"],
+  dismissed: ["open"],
+  contained: [],
+};
+
+/** Manual status changes. "contained" is missing on purpose: only finished actions can set it. */
+export async function triageIncident(
+  db: Database,
+  actor: Actor,
+  incidentId: number,
+  status: IncidentStatus,
+): Promise<void> {
+  authorize(actor, "incident.triage");
+  await db.transaction(async (tx) => {
+    const incident = await loadIncident(tx, incidentId);
+    if (incident.status === status) return;
+    if (!TRIAGE[incident.status].includes(status)) {
+      throw new UserError(`An incident that is ${incident.status} can't be moved to ${status}.`);
+    }
+    if (status === "dismissed") {
+      if (incident.severity === "critical") authorize(actor, "incident.dismiss_critical");
+      await withdraw(tx, await actionsWith(tx, incidentId, ["pending_approval"]));
+    }
+    await tx.update(incidents).set({ status }).where(eq(incidents.id, incidentId));
+    await audit(tx, {
+      actor: actor.id,
+      action: "incident.status_changed",
+      target: incident.identifier,
+      detail: `${incident.status} to ${status}`,
+      incidentId,
+    });
+  });
+}
+
+export async function setAutoContain(db: Database, actor: Actor, enabled: boolean): Promise<void> {
+  authorize(actor, "policy.change");
+  await db.transaction(async (tx) => {
+    const [before] = await tx.select().from(settings).where(eq(settings.id, 1)).for("update");
+    if (before?.autoContain === enabled) return;
+    await tx
+      .insert(settings)
+      .values({ id: 1, autoContain: enabled })
+      .onConflictDoUpdate({ target: settings.id, set: { autoContain: enabled } });
+    await audit(tx, {
+      actor: actor.id,
+      action: "policy.changed",
+      target: "Automatic containment",
+      detail: enabled ? "Turned on for non-critical incidents" : "Turned off",
+    });
+  });
+}

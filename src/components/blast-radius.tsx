@@ -1,0 +1,46 @@
+import { CRITICALITIES, type Criticality } from "@/lib/domain/types";
+import { Identifier } from "./identifier";
+import { SeverityGlyph } from "./severity";
+
+const ROW = 60;
+
+interface Props {
+  identifier: string;
+  leakedServiceId: number | null;
+  services: { id: number; name: string; host: string; criticality: Criticality }[];
+}
+
+/** Lines run from the account to every service it can reach. The solid line is where the leak happened. */
+export function BlastRadius({ identifier, leakedServiceId, services }: Props) {
+  const sorted = [...services].sort((a, b) => CRITICALITIES.indexOf(a.criticality) - CRITICALITIES.indexOf(b.criticality));
+  const height = sorted.length * ROW;
+  const middle = height / 2;
+  return (
+    <div className="mt-5 grid grid-cols-[minmax(0,1fr)_clamp(2.5rem,9vw,7rem)_minmax(0,1.4fr)] items-center">
+      <p className="rounded-xl bg-bone px-4 pt-3 pb-2.5 font-bold break-words text-ground"><Identifier value={identifier} /></p>
+      <svg viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" style={{ height }} className="w-full" aria-hidden>
+        {sorted.map((service, index) => {
+          const y = index * ROW + ROW / 2;
+          const leaked = service.id === leakedServiceId;
+          return (
+            <path key={service.id} d={`M0 ${middle}C55 ${middle} 45 ${y} 100 ${y}`} fill="none" vectorEffect="non-scaling-stroke"
+              className={leaked ? "stroke-bone" : "stroke-edge"} strokeWidth={leaked ? 3 : 2} strokeDasharray={leaked ? undefined : "3 5"} />
+          );
+        })}
+      </svg>
+      <ul>
+        {sorted.map((service) => (
+          <li key={service.id} style={{ height: ROW }} className="flex items-center gap-3 pl-3">
+            <SeverityGlyph severity={service.criticality} size={16} />
+            <span className="min-w-0 leading-tight">
+              <span className="font-semibold">{service.name}</span>
+              <span className="block text-sm text-muted">
+                Rated {service.criticality}{service.id === leakedServiceId && ", leaked here"}
+              </span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
