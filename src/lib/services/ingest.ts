@@ -1,4 +1,4 @@
-import { count, countDistinct, eq, max, min } from "drizzle-orm";
+import { count, countDistinct, eq, inArray, max, min } from "drizzle-orm";
 import type { Database, Executor } from "../db/client";
 import {
   containmentActions,
@@ -136,6 +136,10 @@ async function storeRawExposures(
   return ids;
 }
 
+/**
+ * Written as a few set-based statements rather than a loop of small ones: the
+ * database may be a long network round trip away.
+ */
 async function upsertIncidents(
   tx: Executor,
   matched: MatchedExposure[],
@@ -148,87 +152,105 @@ async function upsertIncidents(
     if (group) group.push(record);
     else groups.set(record.dedupKey, [record]);
   }
+  if (groups.size === 0) return { created: [], updated: 0, automatic: [] };
+
+  // The unique constraint decides which of these are new, not a prior SELECT.
+  const inserted = await tx
+    .insert(incidents)
+    .values(
+      [...groups].map(([key, group]) => {
+        const { identifier, identity, service, serviceHost, credentialType } = group[0];
+        const lastSeen = latest(group);
+        const { score, severity, breakdown } = scoreExposure({ identity, service, leakedAt: lastSeen, now });
+        return {
+          dedupKey: key,
+          identifier,
+          identityId: identity?.id ?? null,
+          serviceId: service?.id ?? null,
+          serviceHost,
+          credentialType,
+          score,
+          severity,
+          scoreBreakdown: breakdown,
+          firstSeen: earliest(group),
+          lastSeen,
+          sourceCount: new Set(group.map((record) => record.source)).size,
+          createdAt: now,
+        };
+      }),
+    )
+    .onConflictDoNothing({ target: incidents.dedupKey })
+    .returning();
+  const createdKeys = new Set(inserted.map((incident) => incident.dedupKey));
+
+  const known = await tx
+    .select({ id: incidents.id, key: incidents.dedupKey })
+    .from(incidents)
+    .where(inArray(incidents.dedupKey, [...groups.keys()]));
+  const idByKey = new Map(known.map((row) => [row.key, row.id]));
+
+  await tx.insert(incidentExposures).values(
+    matched.map((record) => ({
+      incidentId: idByKey.get(record.dedupKey)!,
+      rawExposureId: rawIds.get(recordKey(record))!,
+    })),
+  );
+
+  const repeated = [...groups].filter(([key]) => !createdKeys.has(key));
+  await refreshFromEvidence(tx, repeated.map(([key, group]) => ({ id: idByKey.get(key)!, ...group[0] })), now);
+
+  if (inserted.length > 0) {
+    await tx.insert(containmentActions).values(
+      inserted.flatMap(({ id, dedupKey, credentialType, severity }) =>
+        recommendActions({ credentialType, severity, identity: groups.get(dedupKey)![0].identity }).map((type) => ({
+          incidentId: id,
+          type,
+        })),
+      ),
+    );
+  }
 
   const autoContain = await isAutoContainOn(tx);
-  const created: { id: number; identifier: string; score: number; severity: string }[] = [];
-  const automatic: number[] = [];
+  return {
+    created: inserted,
+    updated: repeated.length,
+    automatic: inserted.filter(({ severity }) => !requiresApproval(severity, autoContain)).map(({ id }) => id),
+  };
+}
 
-  // Queries on one connection are pipelined, so running the groups side by side
-  // costs a handful of round trips in total rather than a handful per incident.
-  await Promise.all([...groups].map(async ([key, group]) => {
-    const { identifier, identity, service, serviceHost, credentialType } = group[0];
-    const provisional = scoreExposure({ identity, service, leakedAt: latest(group), now });
+/** Existing incidents are recomputed from all their evidence, so arrival order cannot change the outcome. */
+async function refreshFromEvidence(
+  tx: Executor,
+  targets: Pick<MatchedExposure & { id: number }, "id" | "identity" | "service">[],
+  now: Date,
+): Promise<void> {
+  if (targets.length === 0) return;
+  const facts = await tx
+    .select({
+      id: incidentExposures.incidentId,
+      firstSeen: min(rawExposures.leakedAt),
+      lastSeen: max(rawExposures.leakedAt),
+      sourceCount: countDistinct(rawExposures.source),
+    })
+    .from(incidentExposures)
+    .innerJoin(rawExposures, eq(rawExposures.id, incidentExposures.rawExposureId))
+    .where(inArray(incidentExposures.incidentId, targets.map((target) => target.id)))
+    .groupBy(incidentExposures.incidentId);
 
-    // The unique constraint decides whether this is new, not a prior SELECT.
-    const [inserted] = await tx
-      .insert(incidents)
-      .values({
-        dedupKey: key,
-        identifier,
-        identityId: identity?.id ?? null,
-        serviceId: service?.id ?? null,
-        serviceHost,
-        credentialType,
-        score: provisional.score,
-        severity: provisional.severity,
-        scoreBreakdown: provisional.breakdown,
-        firstSeen: latest(group),
-        lastSeen: latest(group),
-        sourceCount: 1,
-        createdAt: now,
-      })
-      .onConflictDoNothing({ target: incidents.dedupKey })
-      .returning({ id: incidents.id });
-
-    const incidentId =
-      inserted?.id ??
-      (await tx.select({ id: incidents.id }).from(incidents).where(eq(incidents.dedupKey, key)))[0].id;
-
-    await tx.insert(incidentExposures).values(
-      group.map((record) => ({ incidentId, rawExposureId: rawIds.get(recordKey(record))! })),
-    );
-
-    // Recomputed from the evidence, so arrival order cannot change the outcome.
-    const [facts] = await tx
-      .select({
-        firstSeen: min(rawExposures.leakedAt),
-        lastSeen: max(rawExposures.leakedAt),
-        sourceCount: countDistinct(rawExposures.source),
-      })
-      .from(incidentExposures)
-      .innerJoin(rawExposures, eq(rawExposures.id, incidentExposures.rawExposureId))
-      .where(eq(incidentExposures.incidentId, incidentId));
-
-    const lastSeen = facts.lastSeen ?? latest(group);
-    const { score, severity, breakdown } = scoreExposure({ identity, service, leakedAt: lastSeen, now });
+  for (const { id, firstSeen, lastSeen, sourceCount } of facts) {
+    const target = targets.find((candidate) => candidate.id === id);
+    if (!target || !firstSeen || !lastSeen) continue;
+    const { score, severity, breakdown } = scoreExposure({ ...target, leakedAt: lastSeen, now });
     await tx
       .update(incidents)
-      .set({
-        firstSeen: facts.firstSeen ?? lastSeen,
-        lastSeen,
-        sourceCount: facts.sourceCount,
-        score,
-        severity,
-        scoreBreakdown: breakdown,
-      })
-      .where(eq(incidents.id, incidentId));
-
-    if (inserted) {
-      await tx
-        .insert(containmentActions)
-        .values(recommendActions({ credentialType, severity, identity }).map((type) => ({ incidentId, type })))
-        .onConflictDoNothing();
-      created.push({ id: incidentId, identifier, score, severity });
-      if (!requiresApproval(severity, autoContain)) automatic.push(incidentId);
-    }
-  }));
-  created.sort((a, b) => a.id - b.id);
-  return { created, updated: groups.size - created.length, automatic };
+      .set({ firstSeen, lastSeen, sourceCount, score, severity, scoreBreakdown: breakdown })
+      .where(eq(incidents.id, id));
+  }
 }
 
-function latest(group: MatchedExposure[]): Date {
-  return new Date(Math.max(...group.map((record) => record.leakedAt.getTime())));
-}
+const leakTimes = (group: MatchedExposure[]) => group.map((record) => record.leakedAt.getTime());
+const latest = (group: MatchedExposure[]) => new Date(Math.max(...leakTimes(group)));
+const earliest = (group: MatchedExposure[]) => new Date(Math.min(...leakTimes(group)));
 
 export async function simulateBreach(
   db: Database,

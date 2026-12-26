@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { DEMO_ASSETS, DEMO_IDENTITIES, DEMO_SERVICES } from "../demo/directory";
 import type { Database, Executor } from "./client";
 import { auditLog, identities, identityAccess, monitoredAssets, services, settings } from "./schema";
@@ -67,12 +67,11 @@ export async function resetDemoData(tx: Executor, actor: string, now: Date): Pro
  * however long ago the database was seeded.
  */
 export async function refreshDirectoryDates(tx: Executor, now: Date): Promise<void> {
-  await Promise.all(
-    DEMO_IDENTITIES.map((identity) =>
-      tx
-        .update(identities)
-        .set({ lastPasswordChange: daysBefore(now, identity.changedDaysAgo) })
-        .where(eq(identities.email, identity.email)),
-    ),
+  const dates = DEMO_IDENTITIES.map(
+    ({ email, changedDaysAgo }) => sql`(${email}, ${daysBefore(now, changedDaysAgo).toISOString()}::timestamptz)`,
   );
+  await tx.execute(sql`
+    update identities set last_password_change = fresh.changed_at
+    from (values ${sql.join(dates, sql`, `)}) as fresh (email, changed_at)
+    where identities.email = fresh.email`);
 }
