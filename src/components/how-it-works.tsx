@@ -66,7 +66,7 @@ function Drawing({ length, width, upright, className }: { length: number; width:
 const PARTS = [
   { title: "Leaked logins pour in", text: "From paste sites, forums and stolen password lists. Most belong to someone else.", span: "md:col-span-5" },
   { title: "LeakGuard keeps yours", text: "It merges repeats and scores each leak, so the worst comes first.", span: "md:col-span-4" },
-  { title: "Two people lock it down", text: "One asks, another approves, and the fix is checked.", span: "md:col-span-3" },
+  { title: "Two people lock it down", text: "An analyst asks, an approver says yes, and the fix is checked.", span: "md:col-span-3" },
 ];
 
 export function HowItWorks() {

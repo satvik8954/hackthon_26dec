@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { CRITICALITY_POINTS, freshnessPoints, PRIVILEGE_POINTS, USABLE_POINTS } from "@/lib/domain/score";
+import type { Role } from "@/lib/domain/types";
+import { ROLE_LABEL } from "@/lib/format";
 import { HowItWorks } from "./how-it-works";
 
 // The weights come from the scoring code, so this page can't drift from what the app does.
@@ -41,11 +43,35 @@ function ScoreDial() {
   );
 }
 
+const PEOPLE: { role: Role; who: string; does: string }[] = [
+  { role: "analyst", who: "Watches for leaks every day.", does: "Checks the evidence and asks for the lockdown. Can’t approve it." },
+  { role: "approver", who: "The senior person, such as the head of security.", does: "Reads the request, then says yes or no. Nothing critical runs without that yes." },
+];
+
+/** Who the two names in the header are, before anyone has to pick one. */
+function TwoPeople() {
+  return (
+    <section aria-labelledby="people" className="mt-24 border-t border-line pt-10 sm:mt-32">
+      <h2 id="people" className="!text-[clamp(2rem,3.8vw,3.75rem)] !leading-none">It takes two people.<br />Here, you play both.</h2>
+      <dl className="mt-10 grid gap-x-10 gap-y-8 md:grid-cols-2">
+        {PEOPLE.map(({ role, who, does }) => (
+          <div key={role} className="border-t-2 border-bone pt-4">
+            <dt className="text-2xl font-semibold" style={{ fontStretch: "115%" }}>{ROLE_LABEL[role]}</dt>
+            <dd className="mt-2 max-w-[44ch]">{who} <span className="text-muted">{does}</span></dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-8 max-w-[60ch] text-muted">Why two? So one mistake, or one stolen login, can’t lock out your staff. Switch between them at the top of any page.</p>
+    </section>
+  );
+}
+
 /** The rest of the landing page, shown until the first breach is simulated. */
 export function LandingStory({ action }: { action: ReactNode }) {
   return (
     <>
       <HowItWorks />
+      <TwoPeople />
 
       <section aria-labelledby="scoring" className="mt-24 grid items-end gap-x-10 gap-y-10 border-t border-line pt-10 sm:mt-32 lg:grid-cols-12">
         <div className="lg:col-span-7 lg:pr-10"><ScoreDial /></div>

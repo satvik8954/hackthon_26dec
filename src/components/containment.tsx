@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { approveActions, rejectAction, requestActions, retryAction, switchRole } from "@/app/actions";
 import { can, requiresApproval } from "@/lib/domain/containment";
-import { ACTIVE_STATUSES, type ActionStatus, type ActionType, type IncidentStatus, type Role, type Severity } from "@/lib/domain/types";
-import { ACTION_HELP, ACTION_LABEL, ACTION_STATUS_LABEL, actorName, ROLE_LABEL } from "@/lib/format";
+import { ACTIVE_STATUSES, ROLES, type ActionStatus, type ActionType, type IncidentStatus, type Role, type Severity } from "@/lib/domain/types";
+import { ACTION_HELP, ACTION_LABEL, ACTION_STATUS_LABEL, actorName, ROLE_JOB, ROLE_LABEL } from "@/lib/format";
 import { isStale } from "@/lib/services/containment";
 import { ActionForm } from "./action-form";
 
@@ -46,19 +46,33 @@ export function Containment({ incident, actions, role, autoContain, stillWorks }
           : !active
             ? "This leak was dismissed. Reopen it to use these steps."
             : needsApproval
-              ? waiting > 0 ? "Next: an approver says yes or no." : retriable.length > 0 ? "Next: retry the step that failed." : "Next: an analyst asks, then an approver says yes."
+              ? retriable.length > 0 && waiting === 0 ? "Next: retry the step that failed." : "This takes two people, and you play both."
               : "Policy lets this severity run without approval."}{" "}
         {active || incident.status === "contained" ? "Simulated: no real system is touched." : ""}
       </p>
 
       {incident.status === "contained" && <Link href="/" className="btn btn-primary mt-4 w-full">See where the clock is now</Link>}
+      {active && needsApproval && waiting + recommended > 0 && (
+        <ol className="mt-4 grid grid-cols-2 gap-x-4">
+          {ROLES.map((person, index) => {
+            const turn = person === (waiting > 0 ? "approver" : "analyst");
+            return (
+              <li key={person} aria-current={turn ? "step" : undefined} className={`border-t-2 pt-2 ${turn ? "border-bone" : "border-line text-muted"}`}>
+                <span className="font-semibold">{index + 1}. {ROLE_LABEL[person]}</span>
+                <span className="block text-[0.9375rem]">{ROLE_JOB[person]}</span>
+                <span className="block text-[0.9375rem] text-muted">{person === "analyst" && waiting > 0 ? "Done" : turn ? person === role ? "Your turn" : "Their turn" : "After that"}</span>
+              </li>
+            );
+          })}
+        </ol>
+      )}
       {active && (
         <div className="mt-5 space-y-3">
           {waiting > 0 && canApprove && (
             <ActionForm action={approveActions} fields={{ incidentId: incident.id }} label={waiting === 1 ? "Approve and run" : `Approve and run ${everyOne(waiting)}`} busy="Running containment" variant="primary" buttonClassName="w-full" />
           )}
           {waiting > 0 && !canApprove && (
-            <Handover to="approver" text="Sent. A second person now has to say yes. In this demo, you can play them too." />
+            <Handover to="approver" text="Sent. Now the Approver, such as the head of security, has to say yes. In this demo you play them too." />
           )}
           {retriable.length === 1 && (
             <ActionForm action={retryAction} fields={{ incidentId: incident.id, actionId: retriable[0].id }} label="Retry the failed step" busy="Retrying" describe={ACTION_LABEL[retriable[0].type]} variant={waiting > 0 ? "plain" : "primary"} buttonClassName="w-full" />
@@ -67,7 +81,7 @@ export function Containment({ incident, actions, role, autoContain, stillWorks }
             <ActionForm action={requestActions} fields={{ incidentId: incident.id }} label={needsApproval ? `Request approval for ${recommended === 1 ? "this action" : everyOne(recommended)}` : `Run ${recommended === 1 ? "this action" : everyOne(recommended)}`} busy="Sending" variant={waiting + retriable.length > 0 ? "plain" : "primary"} buttonClassName="w-full" />
           )}
           {recommended > 0 && !canRequest && waiting + retriable.length === 0 && (
-            <Handover to="analyst" text="An analyst has to ask for these steps before you can approve them. That way nobody approves their own request." secondary />
+            <Handover to="analyst" text="You are the Approver, but there is nothing to approve yet. The Analyst has to ask first, so no one person can do this alone." secondary />
           )}
         </div>
       )}

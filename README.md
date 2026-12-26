@@ -37,7 +37,7 @@ Short on time? [Watch the 69-second demo](docs/demo.mp4).
 1. On the [live demo](https://hackthon-26dec.vercel.app), choose **Simulate breach**. If someone has already run it, choose **Reset demo** first.
 2. Choose **Fix the worst leak**. It opens the one critical incident: an admin's cloud key.
 3. Choose **Try the stolen cloud key** to play the thief. You get in.
-4. As the Analyst, choose **Request approval for all 4**. Then choose **Continue as Approver** and **Approve and run all 4**.
+4. Locking it down takes two people, and you play both. The Analyst finds leaks and asks for the fix; the Approver, such as the head of security, says yes or no. As the Analyst, choose **Request approval for all 4**. Then choose **Continue as Approver** and **Approve and run all 4**.
 5. Choose **Try again as the thief**. This time you are refused.
 6. Return to the dashboard. The hand has moved back from midnight, and the **Audit log** shows who did what.
 

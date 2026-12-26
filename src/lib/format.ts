@@ -39,6 +39,8 @@ export const ASSET_LABEL: Record<AssetKind, string> = {
   service_identifier: "Service identifier",
 };
 export const ROLE_LABEL: Record<Role, string> = { analyst: "Analyst", approver: "Approver" };
+/** What each person does, in the few words that fit under their name. */
+export const ROLE_JOB: Record<Role, string> = { analyst: "Asks for the fix", approver: "Says yes or no" };
 
 export const EVENT_LABEL: Record<string, string> = {
   "feed.ingested": "Feed ingested",

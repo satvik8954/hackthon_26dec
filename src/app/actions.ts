@@ -55,7 +55,7 @@ export async function switchRole(form: FormData): Promise<ActionResult> {
   const role = z.enum(ROLES).safeParse(form.get("role"));
   if (!role.success) return { ok: false, message: "Unknown role." };
   await setRole(role.data);
-  return { ok: true, message: `You are now the ${role.data === "analyst" ? "Analyst" : "Approver"}.` };
+  return { ok: true, message: `${role.data === "analyst" ? "You are now the Analyst. You find leaks and ask for the fix." : "You are now the Approver. You say yes or no to what the Analyst asks for."}` };
 }
 
 export async function simulate(): Promise<ActionResult> {
